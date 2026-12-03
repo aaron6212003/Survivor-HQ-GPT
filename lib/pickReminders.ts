@@ -66,16 +66,20 @@ function reminderCopy(game:any,offset:number){
 }
 
 export async function syncLeaguePickReminders(league:any, preferences=readReminderPreferences()){
+ return syncPickReminders([league],preferences);
+}
+
+export async function syncPickReminders(leagues:any[], preferences=readReminderPreferences()){
  if(!isNativeApp)return {supported:false,scheduled:0,missing:0,windows:0};
  const {LocalNotifications}=await import('@capacitor/local-notifications');
  const permission=await LocalNotifications.checkPermissions();
  if(permission.display!=='granted')return {supported:true,granted:false,scheduled:0,missing:0,windows:0};
  const previous=read<number[]>(scheduledIdsStorageKey,[]);
  if(previous.length)await LocalNotifications.cancel({notifications:previous.map(id=>({id}))});
- const names=missingLifeNames(league);const windows=kickoffWindows(league?.games||[]);
+ const names=leagues.flatMap(missingLifeNames);const windows=leagues.flatMap(league=>kickoffWindows(league?.games||[]).map(game=>({league,game})));
  if(!names.length){write(scheduledIdsStorageKey,[]);return {supported:true,granted:true,scheduled:0,missing:0,windows:windows.length};}
  const notifications:any[]=[];
- for(const game of windows){for(const offset of offsets){if(!preferences[offset.key])continue;const at=new Date(Date.parse(game.kickoff)-offset.hours*60*60*1000);if(at.getTime()<=Date.now()+5000)continue;const copy=reminderCopy(game,offset.hours);notifications.push({id:notificationId(league.id,game.id,offset.hours),title:copy.title,body:copy.body,schedule:{at},sound:'default',extra:{leagueId:league.id,screen:'picks'}});}}
+ for(const {league,game} of windows){if(!missingLifeNames(league).length)continue;for(const offset of offsets){if(!preferences[offset.key])continue;const at=new Date(Date.parse(game.kickoff)-offset.hours*60*60*1000);if(at.getTime()<=Date.now()+5000)continue;const copy=reminderCopy(game,offset.hours);notifications.push({id:notificationId(league.id,game.id,offset.hours),title:copy.title,body:copy.body,schedule:{at},sound:'default',extra:{leagueId:league.id,screen:'picks'}});}}
  if(notifications.length)await LocalNotifications.schedule({notifications});
  write(scheduledIdsStorageKey,notifications.map(notification=>notification.id));
  return {supported:true,granted:true,scheduled:notifications.length,missing:names.length,windows:windows.length};
