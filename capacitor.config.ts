@@ -10,6 +10,11 @@ const config: CapacitorConfig = {
     allowNavigation: ['pickemhq.co', 'www.pickemhq.co'],
     errorPath: '/',
   },
+  plugins: {
+    PushNotifications: {
+      presentationOptions: ['badge', 'sound', 'banner', 'list'],
+    },
+  },
 };
 
 export default config;

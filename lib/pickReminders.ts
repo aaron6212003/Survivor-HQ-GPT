@@ -38,12 +38,32 @@ function kickoffWindows(games:any[]){
 export function readReminderPreferences():ReminderPreferences {return {...defaultReminderPreferences,...read<Partial<ReminderPreferences>>(reminderPreferenceStorageKey,{})};}
 export function saveReminderPreferences(preferences:ReminderPreferences){write(reminderPreferenceStorageKey,preferences);}
 
+export async function clearPickReminders(){
+ if(!isNativeApp)return;
+ const {LocalNotifications}=await import('@capacitor/local-notifications');
+ const previous=read<number[]>(scheduledIdsStorageKey,[]);
+ if(previous.length)await LocalNotifications.cancel({notifications:previous.map(id=>({id}))});
+ write(scheduledIdsStorageKey,[]);
+}
+
 export function missingLifeNames(league:any){
  if(league?.config?.format!=='survivor')return [] as string[];
  const managed=new Set(league.managedEntryIds||[]);
  return (league.entries||[]).filter((entry:any)=>managed.has(entry.id)&&entry.alive&&!league.picks?.some((pick:any)=>pick.entryId===entry.id&&pick.week===league.activeWeek)).map((entry:any)=>entry.name||`Life ${entry.entryNumber||''}`.trim());
 }
 function lifeText(names:string[]){if(names.length===1)return `${names[0]} needs a pick`;if(names.length===2)return `${names[0]} and ${names[1]} need picks`;if(names.length===3)return `${names[0]}, ${names[1]}, and ${names[2]} need picks`;return `${names.length} lives need picks`;}
+
+function reminderCopy(game:any,offset:number){
+ const kickoff=Date.parse(game.kickoff);const date=new Date(kickoff);
+ const weekday=new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'America/New_York'}).format(date);
+ const time=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'}).format(date);
+ const matchup=`${game.away.code} or ${game.home.code}`;
+ if(offset===1)return {title:'Pickem HQ · Last chance',body:`Kickoff is in one hour. Lock in your pick before ${game.away.code} @ ${game.home.code}.`};
+ if(weekday==='Thursday')return {title:'Pickem HQ · Thursday Night',body:`Are you picking ${matchup} on Thursday night? Make your pick now.`};
+ if(weekday==='Sunday')return {title:'Pickem HQ · Sunday slate',body:`The Sunday ${time} slate is ${offset===24?'tomorrow':`${offset} hours`} away. Make your picks now.`};
+ if(weekday==='Monday')return {title:'Pickem HQ · Monday Night',body:`Monday Night Football is ${offset===24?'tomorrow':`${offset} hours`} away. Lock in your pick now.`};
+ return {title:'Pickem HQ · Picks needed',body:`${weekday} football starts in ${offset} hours. Make your pick now.`};
+}
 
 export async function syncLeaguePickReminders(league:any, preferences=readReminderPreferences()){
  if(!isNativeApp)return {supported:false,scheduled:0,missing:0,windows:0};
@@ -55,7 +75,7 @@ export async function syncLeaguePickReminders(league:any, preferences=readRemind
  const names=missingLifeNames(league);const windows=kickoffWindows(league?.games||[]);
  if(!names.length){write(scheduledIdsStorageKey,[]);return {supported:true,granted:true,scheduled:0,missing:0,windows:windows.length};}
  const notifications:any[]=[];
- for(const game of windows){for(const offset of offsets){if(!preferences[offset.key])continue;const at=new Date(Date.parse(game.kickoff)-offset.hours*60*60*1000);if(at.getTime()<=Date.now()+5000)continue;const gameName=`${game.away.code} @ ${game.home.code}`;notifications.push({id:notificationId(league.id,game.id,offset.hours),title:'Pickem HQ · Picks needed',body:`${lifeText(names)} before ${gameName}.`,schedule:{at},sound:'default',extra:{leagueId:league.id,screen:'picks'}});}}
+ for(const game of windows){for(const offset of offsets){if(!preferences[offset.key])continue;const at=new Date(Date.parse(game.kickoff)-offset.hours*60*60*1000);if(at.getTime()<=Date.now()+5000)continue;const copy=reminderCopy(game,offset.hours);notifications.push({id:notificationId(league.id,game.id,offset.hours),title:copy.title,body:copy.body,schedule:{at},sound:'default',extra:{leagueId:league.id,screen:'picks'}});}}
  if(notifications.length)await LocalNotifications.schedule({notifications});
  write(scheduledIdsStorageKey,notifications.map(notification=>notification.id));
  return {supported:true,granted:true,scheduled:notifications.length,missing:names.length,windows:windows.length};
