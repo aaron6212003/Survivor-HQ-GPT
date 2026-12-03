@@ -11,7 +11,7 @@ const moreLinks=[['Teams','/teams'],['Bingo','/bingo'],['Settings','/settings']]
 
 export default function Navbar(){
  const path=usePathname();const {session,boot}=useAccount();const [moreOpen,setMoreOpen]=useState(false);const moreRef=useRef<HTMLElement>(null);
- useEffect(()=>{if(!moreOpen)return;const close=(event:PointerEvent)=>{if(moreRef.current&&!moreRef.current.contains(event.target as Node))setMoreOpen(false);};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close);},[moreOpen]);
+ useEffect(()=>{if(!moreOpen)return;const close=(event:Event)=>{if(moreRef.current&&!moreRef.current.contains(event.target as Node))setMoreOpen(false);};document.addEventListener('pointerdown',close,true);document.addEventListener('touchstart',close,true);return()=>{document.removeEventListener('pointerdown',close,true);document.removeEventListener('touchstart',close,true);};},[moreOpen]);
  const favoriteTeam=boot?.profile?.favorite_team;
  const moreActive=moreLinks.some(([,url])=>path===url);
  const linkClass=(active:boolean)=>`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-bold ${active?'border-emerald-400 text-emerald-300':'border-transparent text-slate-400 hover:border-slate-600 hover:text-white'}`;

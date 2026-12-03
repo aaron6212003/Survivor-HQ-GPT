@@ -1,5 +1,12 @@
 import UIKit
 import Capacitor
+import PushNotificationsPlugin
+
+final class PickemBridgeViewController: CAPBridgeViewController {
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(PushNotificationsPlugin())
+    }
+}
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -9,7 +16,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         let window = UIWindow(windowScene: windowScene)
         window.backgroundColor = UIColor(red: 0.027, green: 0.078, blue: 0.153, alpha: 1)
-        window.rootViewController = CAPBridgeViewController()
+        window.rootViewController = PickemBridgeViewController()
         window.makeKeyAndVisible()
         self.window = window
 
