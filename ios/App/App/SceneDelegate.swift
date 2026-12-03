@@ -1,10 +1,94 @@
 import UIKit
 import Capacitor
 import PushNotificationsPlugin
+import StoreKit
 
 final class PickemBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(PushNotificationsPlugin())
+        bridge?.registerPluginInstance(LeaguePurchasesPlugin())
+    }
+}
+
+
+@objc(LeaguePurchasesPlugin)
+final class LeaguePurchasesPlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "LeaguePurchasesPlugin"
+    let jsName = "LeaguePurchases"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "unfinished", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise)
+    ]
+
+    private func verified(_ result: VerificationResult<Transaction>) throws -> Transaction {
+        switch result {
+        case .verified(let transaction): return transaction
+        case .unverified(_, _): throw NSError(domain: "PickemHQ", code: 1, userInfo: [NSLocalizedDescriptionKey: "Apple could not verify this purchase."])
+        }
+    }
+
+    private func details(_ transaction: Transaction) -> [String: Any] {
+        [
+            "transactionId": String(transaction.id),
+            "originalTransactionId": String(transaction.originalID),
+            "productId": transaction.productID
+        ]
+    }
+
+    @objc func purchase(_ call: CAPPluginCall) {
+        guard let productId = call.getString("productId"), let token = call.getString("appAccountToken"), let accountToken = UUID(uuidString: token) else {
+            call.reject("Purchase setup is invalid.")
+            return
+        }
+        Task {
+            do {
+                guard let product = try await Product.products(for: [productId]).first else {
+                    call.reject("League creation is not available yet. Please try again shortly.")
+                    return
+                }
+                switch try await product.purchase(options: [.appAccountToken(accountToken)]) {
+                case .success(let result):
+                    let transaction = try verified(result)
+                    call.resolve(details(transaction))
+                case .userCancelled:
+                    call.reject("Purchase cancelled.", "PURCHASE_CANCELLED")
+                case .pending:
+                    call.reject("This purchase is waiting for approval.", "PURCHASE_PENDING")
+                @unknown default:
+                    call.reject("Apple could not complete the purchase. Please try again.")
+                }
+            } catch {
+                call.reject(error.localizedDescription)
+            }
+        }
+    }
+
+    @objc func unfinished(_ call: CAPPluginCall) {
+        guard let productId = call.getString("productId") else { call.resolve(["transactions": []]); return }
+        Task {
+            var transactions: [[String: Any]] = []
+            for await result in Transaction.unfinished {
+                if let transaction = try? verified(result), transaction.productID == productId {
+                    transactions.append(details(transaction))
+                }
+            }
+            call.resolve(["transactions": transactions])
+        }
+    }
+
+    @objc func finish(_ call: CAPPluginCall) {
+        guard let rawId = call.getString("transactionId"), let transactionId = UInt64(rawId) else { call.reject("Purchase information is invalid."); return }
+        Task {
+            for await result in Transaction.unfinished {
+                if let transaction = try? verified(result), transaction.id == transactionId {
+                    await transaction.finish()
+                    call.resolve()
+                    return
+                }
+            }
+            call.resolve()
+        }
     }
 }
 
