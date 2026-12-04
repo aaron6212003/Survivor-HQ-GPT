@@ -41,7 +41,7 @@ final class LeaguePurchasesPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("Purchase setup is invalid.")
             return
         }
-        Task {
+        Task { @MainActor in
             do {
                 guard let product = try await Product.products(for: [productId]).first else {
                     call.reject("League creation is not available yet. Please try again shortly.")
