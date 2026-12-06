@@ -230,3 +230,19 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 .matrix-premium__life{min-width:100px;text-align:center}.matrix-premium__life span{display:block;white-space:nowrap;text-align:center}.matrix-option strong{display:block}.matrix-option__line{display:flex;align-items:center;justify-content:space-between;gap:.35rem}.matrix-option__line span{font-weight:900;color:#f5f7fb}@media(max-width:430px){.matrix-premium__hero{align-items:flex-start}.matrix-premium__life{flex-basis:88px;min-width:88px}.matrix-premium__life span{font-size:.58rem;letter-spacing:.06em}}
 
 .commissioner-payment{padding-bottom:calc(8rem + env(safe-area-inset-bottom));touch-action:pan-y;overscroll-behavior-y:auto}
+
+/* Quiet, readable Bingo board: the completion state carries the color. */
+.bingo-board-frame{padding:1rem;border-color:#263852;border-radius:20px;background:#0c1522;box-shadow:0 14px 30px rgba(0,0,0,.22)}
+.bingo-board-heading{gap:.35rem;margin-bottom:.55rem}
+.bingo-board-heading span{height:26px;border-radius:6px;background:transparent;color:#9baec6;font-size:.66rem;letter-spacing:.18em;text-shadow:none}
+.bingo-board{gap:.35rem;perspective:none}
+.bingo-square,.bingo-square--game{min-height:112px;transform:none!important;border:1px solid #2b3c53;border-radius:9px;background:#111b29;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.bingo-square:before,.bingo-square:after{display:none}
+.bingo-square small,.bingo-square--game small{padding:0;background:transparent;color:#8fa4be;font-size:.5rem;letter-spacing:.12em}
+.bingo-square strong,.bingo-square--game strong{align-self:end;color:#eef4fb;font-size:clamp(.7rem,1.5vw,.9rem);line-height:1.15}
+.bingo-square.is-complete,.bingo-square--game.is-complete{transform:none!important;border-color:#3ad098;background:#102d29;box-shadow:inset 0 0 0 1px rgba(92,230,172,.12)}
+.bingo-square.is-complete small,.bingo-square--game.is-complete small{color:#73e4b4}
+.bingo-square span{right:.45rem;bottom:.4rem;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#42d7a1;color:#062118;font-size:.82rem;line-height:1}
+.bingo-square.is-free{border-color:#42d7a1;background:#143a32;box-shadow:inset 0 0 0 1px rgba(112,239,190,.12)}
+.bingo-square.is-free small{color:#81edbf}.bingo-square.is-free strong{align-self:center;color:#b6f7d8}
+@media(max-width:639px){.bingo-board-frame{padding:.55rem;border-radius:15px}.bingo-board-heading{gap:.24rem;margin-bottom:.3rem}.bingo-board-heading span{height:20px;font-size:.48rem}.bingo-board{gap:.24rem}.bingo-square,.bingo-square--game{min-height:88px;border-radius:7px;padding:.38rem}.bingo-square small,.bingo-square--game small{font-size:.39rem}.bingo-square strong,.bingo-square--game strong{font-size:.58rem;line-height:1.09}.bingo-square span{right:.28rem;bottom:.25rem;width:16px;height:16px;font-size:.67rem}}
