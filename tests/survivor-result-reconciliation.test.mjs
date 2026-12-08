@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createLeague,standings} from '../lib/hq/rules.mjs';
+import {createLeague,savePicks,standings} from '../lib/hq/rules.mjs';
 
 const user={id:'player'};
 const profile={display_name:'Player'};
@@ -16,4 +16,15 @@ test('a finalized Eagles loss eliminates the Survivor life even when an older sa
  assert.equal(row.lifeStatus,'eliminated');
  assert.equal(row.losses,1);
  assert.equal(row.eliminatedWeek,13);
+});
+
+test('an eliminated Survivor life cannot save another pick',()=>{
+ const league=createLeague({name:'Sunday Survivor',season:2026,startWeek:13,format:'survivor',maxEntries:1,entryCount:1},user,profile);
+ const life=league.entries[0];
+ league.picks=[{entryId:life.id,week:13,gameId:'eagles-game',teamId:'PHI'}];
+ const schedules={
+  13:[{id:'eagles-game',status:'final',home:{id:'ARI',code:'ARI'},away:{id:'PHI',code:'PHI'},homeScore:39,awayScore:38,winner:'ARI'}],
+  14:[{id:'next-game',status:'scheduled',kickoff:'2026-12-10T18:00:00.000Z',home:{id:'BUF',code:'BUF'},away:{id:'MIA',code:'MIA'}}]
+ };
+ assert.throws(()=>savePicks(league,{entryId:life.id,week:14,picks:[{gameId:'next-game',teamId:'BUF'}]},user,schedules,14,Date.parse('2026-12-09T12:00:00.000Z')),/has been eliminated/);
 });
