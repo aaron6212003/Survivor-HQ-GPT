@@ -5,11 +5,11 @@ import {createLeague,savePicks,standings} from '../lib/hq/rules.mjs';
 const user={id:'player'};
 const profile={display_name:'Player'};
 
-test('a finalized Eagles loss eliminates the Survivor life even when an older saved game ID differs in type',()=>{
+test('a finalized Eagles loss eliminates the Survivor life even when a legacy saved pick has a mismatched game ID',()=>{
  const league=createLeague({name:'Sunday Survivor',season:2026,startWeek:13,format:'survivor',maxEntries:1,entryCount:1},user,profile);
  const life=league.entries[0];
  // Arizona 39, Philadelphia 38 in the finalized Week 13 matchup.
- league.picks=[{entryId:life.id,week:13,gameId:401873104,teamId:'21'}];
+ league.picks=[{entryId:life.id,week:13,gameId:'legacy-event-id',teamId:'PHI'}];
  const schedules={13:[{id:'401873104',status:'final',home:{id:'22',code:'ARI'},away:{id:'21',code:'PHI'},homeScore:39,awayScore:38,winner:'22'}]};
  const row=standings(league,schedules,13).find(entry=>entry.id===life.id);
  assert.equal(row.alive,false);
