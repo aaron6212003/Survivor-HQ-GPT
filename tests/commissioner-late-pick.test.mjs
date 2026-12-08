@@ -1,13 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {addEntry,commissionerLatePick,createLeague} from '../lib/hq/rules.mjs';
+import {commissionerLatePick,createLeague} from '../lib/hq/rules.mjs';
 
 const game={id:'game-1',status:'scheduled',kickoff:'2026-09-28T17:00:00.000Z',home:{id:'BUF',code:'BUF',name:'Buffalo Bills'},away:{id:'MIA',code:'MIA',name:'Miami Dolphins'}};
 
 function league(){
  const user={id:'commissioner'};const profile={display_name:'Commissioner'};
  const created=createLeague({name:'Sunday Survivor',season:2026,startWeek:1,format:'survivor',maxEntries:2,tiesLose:true},user,profile);
- addEntry(created,user,{name:'Life 1'});
  return created;
 }
 

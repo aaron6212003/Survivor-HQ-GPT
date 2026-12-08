@@ -1,27 +1,25 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {addEntry,commissionerBackfillPick,commissionerBackfillPicks,createLeague,manageLife,standings} from '../lib/hq/rules.mjs';
+import {commissionerBackfillPick,commissionerBackfillPicks,createLeague,manageLife,standings} from '../lib/hq/rules.mjs';
 
 const week=(id,home,away,status='final',winner=home)=>({id,status,kickoff:'2026-09-20T17:00:00.000Z',home:{id:home,code:home,name:home},away:{id:away,code:away,name:away},homeScore:winner===home?24:10,awayScore:winner===away?24:10,winner});
 function survivor(){
  const user={id:'commissioner'};
  const league=createLeague({name:'Simple Survivor',season:2026,startWeek:1,format:'survivor',maxEntries:5,tiesLose:true},user,{display_name:'Commissioner'});
- return {league,user,entry:addEntry(league,user,{name:'Life 1'})};
+ return {league,user,entry:league.entries[0]};
 }
 
-test('a life marked not started is not eliminated for missed weeks',()=>{
+test('a commissioner can mark a life eliminated',()=>{
  const {league,entry}=survivor();
- manageLife(league,{entryId:entry.id,lifeAction:'not_started',effectiveWeek:1},2);
+ manageLife(league,{entryId:entry.id,lifeAction:'eliminate',effectiveWeek:1},2);
  const row=standings(league,{1:[week('w1','BUF','MIA')]},2).find(item=>item.id===entry.id);
- assert.equal(row.lifeStatus,'not_started');
+ assert.equal(row.lifeStatus,'eliminated');
  assert.equal(row.alive,false);
- assert.equal(row.eliminatedWeek,null);
+ assert.equal(row.eliminatedWeek,1);
 });
 
-test('commissioner can start a life and backfill a past week',()=>{
+test('commissioner can backfill a past week for an active life',()=>{
  const {league,entry}=survivor();
- manageLife(league,{entryId:entry.id,lifeAction:'not_started',effectiveWeek:1},2);
- manageLife(league,{entryId:entry.id,lifeAction:'activate',effectiveWeek:1},2);
  commissionerBackfillPick(league,{entryId:entry.id,week:1,gameId:'w1',teamId:'BUF',reason:'Pick was received before kickoff.'},{1:[week('w1','BUF','MIA')]},2);
  const row=standings(league,{1:[week('w1','BUF','MIA')]},1).find(item=>item.id===entry.id);
  assert.equal(row.alive,true);
@@ -48,5 +46,5 @@ test('a revival resumes a life from the selected week',()=>{
  commissionerBackfillPick(league,{entryId:entry.id,week:2,gameId:'w2',teamId:'NYJ',reason:'Commissioner revival.'},{1:[week('w1','BUF','MIA')],2:[week('w2','NYJ','NE')]},2);
  const row=standings(league,{1:[week('w1','BUF','MIA')],2:[week('w2','NYJ','NE')]},2).find(item=>item.id===entry.id);
  assert.equal(row.alive,true);
- assert.equal(row.lifeStatus,'revived');
+ assert.equal(row.lifeStatus,'active');
 });
