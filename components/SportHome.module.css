@@ -1,0 +1,44 @@
+.home{--base:#101e18;--panel:#20382c;--accent:#ddff60;margin:auto;max-width:32rem;padding:1rem;background:var(--base);border-radius:24px;color:white}
+.home[data-ice=true]{--base:#081523;--panel:#162d44;--accent:#83e7ff}
+.home img{width:100%;margin:1rem 0}
+.home h1{font-size:2rem;letter-spacing:-.04em;font-weight:800}
+.home h2{font-size:1.3rem;font-weight:700;overflow-wrap:anywhere}
+.home small{color:var(--accent);letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.home p{font-size:.9rem;color:#c3cfd7}
+.tabs,.game{display:flex;align-items:center;gap:.4rem;margin:.8rem 0}
+.tabs{background:var(--panel);padding:4px;border-radius:28px}
+.tabs a,.home button{flex:1;min-height:46px;text-align:center;border-radius:24px;background:var(--panel);padding:12px 3px;font-weight:650;font-size:.94rem}
+.home button[aria-pressed=true],.tabs a:first-child{background:var(--accent);color:var(--base)}
+.game:before{content:'@';order:1}
+.game button:last-child{order:2}
+.league{display:block;padding:1rem 0;border-bottom:1px solid var(--panel)}
+@media(prefers-reduced-motion:no-preference){.home,.home button{transition:background-color .2s,color .2s}}
+.match{margin:14px 0;background:var(--panel);border-radius:20px;padding:14px}
+.match strong{color:var(--accent);font-size:.85rem}
+.match button{width:100%;display:flex;justify-content:space-between;padding:12px;margin-top:5px;background:var(--base);border-radius:12px}
+.match button:disabled{opacity:1;cursor:default}
+.home{padding-top:0}
+.home h1{font-size:clamp(32px,9vw,42px);letter-spacing:-.055em;line-height:1.1;margin:20px 0}
+.home h2{margin:6px 0}
+.home .row,.league{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;width:100%;margin:10px 0;padding:16px;background:var(--panel);border-radius:18px;overflow-wrap:anywhere}
+.league{display:block}
+.league:first-of-type{background:var(--accent);color:var(--base)}
+.league:first-of-type p{color:inherit}
+.row b{color:var(--accent);white-space:nowrap}
+.row[data-me=true]{outline:1px solid var(--accent)}
+.home em{display:block;font-size:12px;font-weight:500;font-style:normal;opacity:.78}
+.match .game button{display:grid;justify-content:center;min-width:0;overflow-wrap:anywhere;min-height:86px;font-size:18px}
+.match input{display:block;background:var(--base);border-radius:12px;padding:14px;width:100%;margin:8px 0;font-size:16px}
+.home .dock{display:flex;position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94%,480px);background:var(--panel);padding:6px;border-radius:36px;z-index:45;box-shadow:0 6px 28px #0007;border:1px solid #ffffff15}
+.home .dock :is(a,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;flex:1;padding:7px 0;font-weight:700;border-radius:28px}
+.match select{width:100%;background:var(--base);padding:12px;border-radius:12px;margin-top:10px;font-size:16px}
+.filters{display:flex;gap:8px;margin:12px 0}
+.home .filters button{min-height:38px;padding:6px;font-size:14px}
+.home .scores button{align-items:center;text-align:left;font-size:18px;background:transparent;border-radius:0;border-top:1px solid #ffffff18;padding:9px 2px}
+.home .scores button[aria-pressed=true]{color:var(--accent)}
+.scores b{font-size:26px;font-variant-numeric:tabular-nums}
+.home small + button.row{background:var(--accent);color:var(--base);padding:20px;font-size:1.18rem}
+.home small + button.row b{color:inherit;font-size:.9rem}
+.home .row span{flex:1;text-align:left}
+.home .row[data-me=true]{background:var(--accent);color:var(--base);outline:0}
+.home .row[data-me=true] b{color:inherit}

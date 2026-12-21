@@ -1,0 +1,53 @@
+'use client';
+import {useState,useEffect} from 'react';
+
+import IceAlerts from './IceAlerts';
+import IceLeague from './IceLeague';
+import {House,CheckCheck,Trophy,Radio,Ellipsis} from 'lucide-react';
+const dock=[House,CheckCheck,Trophy,Radio,Ellipsis];
+import Link from 'next/link';
+import styles from './SportHome.module.css';
+
+type League={id:string; name:string; format:string; entryCount:number; season:number; owner:boolean; coOwner:boolean};
+
+export default function SportHome({leagues,week,warning,preview=false}:{preview?:boolean;leagues:League[];week?:number;warning?:string}){
+  const [tab,go]=useState('Leagues');
+  const [ice,setIce]=useState(preview);
+  useEffect(()=>{
+    if(preview)return;
+    const hash=location.hash.slice(1);
+    const hockey=localStorage.getItem('hq.sport')==='NHL';
+    setIce(hockey);
+    if(['Ranks','More'].includes(hash)||hockey&&['Scores','Picks'].includes(hash))go(hash);
+  },[preview]);
+  function select(sport:string){
+    history.replaceState(history.state,'',location.pathname+location.search);go('Leagues');setIce(sport==='NHL');
+    if(preview)return;
+    try{localStorage.setItem('hq.sport',sport)}catch{}
+  }
+  return <section data-pass="" className={styles.home} data-ice={ice}>
+    <div className={styles.tabs} role="group" aria-label="Sport">
+      {['NFL','NHL'].map((sport,index)=><button key={sport} aria-pressed={ice===Boolean(index)} onClick={()=>select(sport)}>{sport}</button>)}
+    </div>
+    <h1>{tab==='Leagues'?'My leagues':tab==='Ranks'?'Leaderboard':tab==='Picks'?'Game night':tab}</h1>
+    {tab==='Leagues'&&<img src={ice?'/rink.svg':'/field.svg'} alt="" width="354" height="154"/>}
+    {ice&&!preview&&<div hidden={tab!=='More'}><IceAlerts/></div>}
+    {tab==='More'?<div>{['settings','login','matrix','teams','bingo','support'].map((url,i)=><Link className={styles.row} href={'/'+url} key={url}>{['Settings','Profile','NFL Matrix','NFL teams','Bingo','Support'][i]} <b>›</b></Link>)}</div>:ice?<IceLeague preview={preview} tab={tab} go={go}/>:<div>
+      <small>NFL{week?' · Week '+week:''}</small>
+      {warning&&<p role="status">{warning}</p>}
+      {!leagues.length&&<h2>Create or join your first league</h2>}
+      {leagues.map(l=><Link className={styles.league} key={l.id} href={'/leagues/'+l.id+(tab==='Ranks'?'#standings':'')}>
+        <h2>{l.name} →</h2>
+        <p>{l.format==='pickem'?'Pick’em':'Survivor'} · {l.season} · {l.coOwner?'Co-owner':l.owner?'Commissioner':'Member'} · {l.entryCount} {l.entryCount===1?'entry':'entries'}</p>
+      </Link>)}
+      <div className={styles.tabs}><Link href="/leagues/create">Create league</Link><Link href="/leagues/join">Join with code</Link></div>
+    </div>}
+    <nav aria-label="Main" className={styles.dock}>
+     {['Leagues','Picks','Ranks','Scores','More'].map((name,i)=>{
+       const Icon=dock[i];const label=<><Icon size={19}/>{name}</>;
+       return !ice&&(i===1||i===3)?<Link key={name} href={i===1?'/picks':'/schedule'}>{label}</Link>:
+        <button key={name} aria-pressed={tab===name} onClick={()=>{const next=name===tab&&name==='More'?'Leagues':name;go(next);history.replaceState(history.state,'',location.pathname+location.search+'#'+next);window.scrollTo(0,0)}}>{label}</button>
+     })}
+    </nav>
+  </section>
+}

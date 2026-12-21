@@ -1,0 +1,50 @@
+body:has(.pass-top){
+ --pitch:#101e18;--card:#1b3026;--well:#0c1813;--edge:#30493c;--ink:#ddff60;--soft:#afc3b7;
+ background:var(--pitch);padding-bottom:calc(88px + env(safe-area-inset-bottom));
+}
+body:has([data-ice=true],.pass-top[data-hockey=true]){
+ --pitch:#081523;--card:#162d44;--well:#0a1e31;--edge:#274561;--ink:#83e7ff;--soft:#aac2d7;
+}
+.pass-top{display:flex;align-items:center;justify-content:space-between;margin:0 auto;padding:12px 18px;width:min(100%,64rem)}
+.pass-top a:first-child{font-weight:950;letter-spacing:-.045em;font-size:21px;font-style:italic}
+.pass-top a span,.pass-top a:last-child{color:var(--ink)}
+.pass-top a:last-child{font-size:14px;font-weight:700}
+.pass-nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;width:min(94%,480px);padding:6px;background:var(--card);border:1px solid var(--edge);border-radius:40px;box-shadow:0 6px 28px #0007;z-index:35}
+.pass-nav a{flex:1;display:grid;justify-items:center;gap:3px;font-size:11px;font-weight:700;padding:7px 0;border-radius:28px}
+.pass-nav [aria-current]{color:var(--pitch);background:var(--ink)}
+body:has([data-pass]) .pass-nav{display:none}
+body:has([data-pass]) .pass-top{max-width:32rem}
+body:has([data-pass])>main{padding:0}
+body>.site-footer{background:transparent;border:0;color:var(--soft)}
+.site-footer>div>div:first-child{display:none}
+.site-footer>div{justify-content:center}
+body:not(:has([data-pass]))>main{max-width:64rem}
+body>main:not(:has([data-pass])) h1{letter-spacing:-.045em;font-size:clamp(1.8rem,6vw,2.5rem);line-height:1.1;font-weight:800;overflow-wrap:anywhere}
+body>main :is(.sports-panel,.matchup-card,.profile-hero,.matrix-week,.matrix-filterbar,.matrix-toolbar,.matrix-game-sheet,.matrix-filter-sheet,.matrix-advanced-panel,.survivor-life-row,.league-dues,.bingo-board-frame,.bingo-empty-state,.profile-stat,.mobile-pick-bar,.bg-slate-900,.bg-slate-950,.bg-\[\#111720\],.bg-slate-900\/60,.bg-slate-900\/70){
+ background:var(--card);border-color:var(--edge);border-radius:20px;box-shadow:none
+}
+body>main :is(.stadium-header,.matrix-premium__hero,.bingo-hero,.bingo-saved-hero){
+ background:linear-gradient(100deg,var(--card) 35%,transparent),url('/field.svg') right center/auto 100% no-repeat,var(--card);
+ border:1px solid var(--edge);border-radius:22px;isolation:isolate
+}
+body>main :is(.stadium-header,.matrix-premium__hero):before{display:none}
+body>main .league-header h1{max-width:none;font-size:clamp(1.4rem,5vw,2.2rem)}
+body>main :is(.score-label,.text-emerald-300,.text-emerald-400,.text-emerald-200){color:var(--ink)}
+body>main :is(.text-slate-400,.text-slate-500){color:var(--soft)}
+body>main :is(.sports-field,select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden])){background-color:var(--well);border-color:var(--edge);color:white;border-radius:13px;font-size:16px}
+body>main :is(.sports-action--primary,button.bg-emerald-400,button.bg-emerald-500):not([role=switch]){background:var(--ink);color:var(--pitch);border-color:transparent;border-radius:26px;box-shadow:none}
+body>main .sports-action--quiet{background:var(--well);color:var(--ink);border-color:var(--edge);border-radius:26px}
+body>main nav[aria-label="League navigation"]{display:flex;gap:2px;background:var(--card);padding:4px;border:0;border-radius:28px}
+body>main nav[aria-label="League navigation"] button{flex:1;border:0;padding:12px 2px;font-size:clamp(11px,3.2vw,14px);border-radius:24px}
+body>main nav[aria-label="League navigation"] button.border-emerald-400{background:var(--ink);color:var(--pitch)}
+@media(min-width:768px){body:has(.mobile-pick-bar):not(:has([data-pass])) .pass-nav{display:flex}}
+@media(max-width:640px){body>main .league-header>div:first-child{display:flex;flex-direction:column;gap:12px}}
+@media(max-width:767px){
+ body>main .mobile-pick-bar{bottom:calc(86px + env(safe-area-inset-bottom))}
+ body:has(.mobile-pick-bar)>main{padding-bottom:120px}
+}
+body>main .league-tile{background:var(--card);border:1px solid var(--edge);border-radius:20px}
+body>main .league-tile:after{display:none}
+body>main .league-tile:hover{border-color:var(--ink)}
+body>main .matrix-premium__hero{background:linear-gradient(100deg,var(--card),#101e18ca),url('/field.svg') center/cover}
+body>main .league-header{background:linear-gradient(100deg,var(--card),#101e18cd),url('/field.svg') center/cover}

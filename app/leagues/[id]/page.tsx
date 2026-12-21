@@ -43,7 +43,7 @@ export default function LeaguePage(){
  const entry=mine.find((item:any)=>item.id===entryId);
  const survivor=league?.config.format==='survivor';
  const myMember=league?.members?.find((member:any)=>member.userId===league?.me);
- function accept(data:any){setLeague(data.league);setTab(current=>current||(data.league.config.format==='survivor'?'gameday':'picks'));setDirty(false);}
+ function accept(data:any){setLeague(data.league);setTab(current=>current||(location.hash==='#standings'?'standings':location.hash==='#picks'?'picks':data.league.config.format==='survivor'?'gameday':'picks'));setDirty(false);}
  function pickemDeadline(data:any){const kickoffs=(data.league.games||[]).map((game:any)=>Date.parse(game.kickoff)).filter(Number.isFinite);return kickoffs.length?new Date(Math.min(...kickoffs)).toLocaleString():'the week’s first kickoff';}
  async function act(action:string,input:any={}){
   if(pending.current)return;if(dirty&&!['savePicks','archive','view'].includes(action)&&!window.confirm('Discard your unsaved pick changes?'))return;

@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import './pass.css';
 import Navbar from '@/components/Navbar';
 import { AccountProvider } from '@/components/AccountProvider';
 import BingoLaunchPopup from '@/components/BingoLaunchPopup';
 
 export const metadata: Metadata = {
-  title: 'Pickem HQ | NFL Pick\'em & Survivor Hub',
-  description: 'Manage NFL Survivor entries and Pick\'em leagues with real-time pick tracking, survivor grid, schedule matrix, and analytics.',
+  title: 'Pickem HQ | Football & Hockey',
+  description: 'Play NFL Survivor and NFL or NHL Pick’em with friends. Follow scores and league rankings.',
 };
 
 export const viewport: Viewport = {
@@ -36,7 +37,7 @@ export default function RootLayout({
             <div className="flex items-center gap-2">
               <span className="font-extrabold text-slate-400">PICKEM HQ</span>
               <span>•</span>
-              <span>Real NFL leagues</span>
+              <span>Football & hockey</span>
             </div>
             <div className="flex items-center gap-4">
               <a className="hover:text-white" href="/privacy">Privacy</a>
