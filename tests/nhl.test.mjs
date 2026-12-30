@@ -38,3 +38,18 @@ test('league picks stay private, lock at puck drop and count finals once',()=>{
  assert.equal(view(s,'a').ranks[0].points,1);
  assert.equal(view(s,'a').picks[10],'PIT');
 });
+
+test('NHL commissioner manages registration and locks scoring after picks',async()=>{
+ const {iceAction}=await import('../lib/hq/ice.mjs');
+ const state={sport:'nhl',id:'test',name:'Hockey',ownerId:'a',members:[{userId:'a',name:'Owner'},{userId:'b',name:'Guest'}],games:{}};
+ const db={from(){return {select(){return this},eq(){return this},update(){return this},maybeSingle(){return {data:{id:'test',revision:1,state}}}}}};
+ const edit={action:'iceSettings',leagueId:'test',name:'Ice Club',points:2,limit:10,closed:true};
+ await assert.rejects(iceAction(db,{id:'b'},null,edit),/commissioner/);
+ const saved=await iceAction(db,{id:'a'},null,edit);
+ assert.equal(saved.name,'Ice Club');
+ assert.equal(saved.limit,10);
+ await assert.rejects(iceAction(db,{id:'c'},{display_name:'Guest'},{action:'iceJoin',code:'ABCDEF'}),/closed/);
+ state.games[10]={winner:'PIT',choices:{a:'PIT'}};
+ assert.equal(view(state,'a').ranks[0].points,2);
+ await assert.rejects(iceAction(db,{id:'a'},null,{...edit,points:3}),/locks/);
+});

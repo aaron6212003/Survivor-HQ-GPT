@@ -9,7 +9,7 @@ import HockeyBoard from './HockeyBoard';
 import s from './SportHome.module.css';
 
 type Summary={id:string;name:string;count:number};
-type League={id:string;name:string;code:string;picks:Record<number,string>;delayed?:boolean;ranks:{name:string;points:number;played:number;me:boolean}[]};
+type League={owner?:boolean;points?:number;limit?:number;closed?:boolean;locked?:boolean;id:string;name:string;code:string;picks:Record<number,string>;delayed?:boolean;ranks:{name:string;points:number;played:number;me:boolean}[]};
 export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:string;go:(tab:string)=>void}){
  const {session}=useAccount();
  const [sample,setSample]=useState<Record<number,string>>({});
@@ -19,6 +19,34 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
  const [value,setValue]=useState('');
  const [error,setError]=useState('');
  const [busy,setBusy]=useState(false);
+ const [points,setPoints]=useState(1);
+ const [limit,setLimit]=useState(0);
+ const [closed,setClosed]=useState(false);
+ const [pending,setPending]=useState('');
+ const [notice,setNotice]=useState('');
+ const running=useRef(false);
+ useEffect(()=>{
+   if(preview||!session)return;
+   let active=true;
+   unfinishedLeagueCreations().then(result=>{
+     if(active)setPending(result[0]?.transactionId||'');
+   }).catch(()=>{});
+   return ()=>{active=false};
+ },[preview,session?.user.id]);
+ function rules(locked=false){
+   return <>
+     <label>Points per correct pick<select disabled={locked} value={points} onChange={e=>setPoints(Number(e.target.value))}>
+       {[1,2,3].map(n=><option key={n} value={n}>{n}</option>)}
+     </select></label>
+     <p>{locked?'Scoring locked after the first pick.':'Scoring locks after the first pick.'}</p>
+     <label>Player limit<select value={limit} onChange={e=>setLimit(Number(e.target.value))}>
+       {[0,10,20,50,100].map(n=><option key={n} value={n}>{n||'Unlimited'}</option>)}
+     </select></label>
+     <label>Registration<select value={closed?'closed':'open'} onChange={e=>setClosed(e.target.value==='closed')}>
+       <option value="open">Open with invite code</option><option value="closed">Closed</option>
+     </select></label>
+   </>
+ }
  const seq=useRef(0);
  useEffect(()=>{
   if(preview){setList([{id:'preview',name:'Frozen Fridays',count:3}]);return}
@@ -47,25 +75,40 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
  },[tab,league?.id,busy,sample,preview]);
  async function run(action:string,input:Record<string,unknown>={}){
   if(preview){go('Picks');return}
-  if(busy)return;
+  if(running.current)return;
+  running.current=true;setNotice('');
   seq.current++;setBusy(true);setError('');
   try{
    let transactionId;
-   if(action==='iceCreate'){
+   const recover=action==='recover';
+   if(action==='iceCreate'||recover){
     if(!session||value.trim().length<2)throw Error('Enter your league name.');
     await hq({action:'iceReady'});
     const pending=await unfinishedLeagueCreations();
-    transactionId=(pending[0]||await buyLeagueCreation(session.user.id)).transactionId;
+    transactionId=pending[0]?.transactionId;
+    if(!transactionId&&recover)throw Error('No unfinished purchase found. Check My leagues and your Apple purchase history before buying again.');
+    if(!transactionId)transactionId=(await buyLeagueCreation(session.user.id)).transactionId;
+    setPending(transactionId);
+    action='iceCreate';
+    input={name:value.trim(),points,limit,closed};
+    setNotice('Verifying your existing purchase…');
    }
    const data=await hq({action,leagueId:league?.id,...input,transactionId});
    setLeague(data);setForm('');
-   if(action!=='icePick')go(tab==='Ranks'?'Ranks':'Picks');
-   if(transactionId)await finishLeagueCreation(transactionId);
-  }catch(e){setError((e as Error).message)}
-  finally{setBusy(false)}
+   if(action==='iceSettings')setNotice('League settings saved.');
+   else if(action!=='icePick')go(tab==='Ranks'?'Ranks':'Picks');
+   if(transactionId){
+     setNotice('League ready · Invite code '+data.code);
+     try{await finishLeagueCreation(transactionId);setPending('')}
+     catch{setNotice('League ready. Apple confirmation is pending.')}
+   }
+  }catch(e){setNotice('');setError((e as Error).message)}
+  finally{running.current=false;setBusy(false)}
  }
  return <>
  {preview&&<p>Practice mode · Sample league and rankings</p>}
+ {notice&&<p role="status">{notice}</p>}
+ {pending&&!league&&<p>Unfinished purchase found. Enter your league name and tap Recover purchase.</p>}
  {error&&<p role="alert">{error}</p>}
  {tab==='Scores'?<HockeyBoard readOnly saved={league?.picks}/>:!league||tab==='Leagues'?<>
   {tab!=='Leagues'&&<small>Choose a league</small>}
@@ -74,14 +117,29 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
   </button>)}
   {!list&&!error&&<AppLoader compact/>}
   {list?.length===0&&<p>Create a league or join with an invite code.</p>}
-  {!preview&&<div className={s.actions}>{['Create league','Join with code'].map(label=><button disabled={busy} aria-pressed={form===label} key={label} onClick={()=>{setForm(label);setValue('');setError('')}}>{label}</button>)}</div>}
+  {!preview&&<div className={s.actions}>{['Create league','Join with code'].map(label=><button disabled={busy} aria-pressed={form===label} key={label} onClick={()=>{setForm(label);setValue('');setError('');setNotice('');setPoints(1);setLimit(0);setClosed(false)}}>{label}</button>)}</div>}
   {form&&<form className={s.match} onSubmit={e=>{e.preventDefault();void run(form==='Create league'?'iceCreate':'iceJoin',{name:value,code:value})}}>
    <label>{form==='Create league'?'League name':'Invite code'}<input required minLength={form==='Create league'?2:6} maxLength={form==='Create league'?40:6} value={value} onChange={e=>setValue(e.target.value)}/></label>
-   <button disabled={busy}>{busy?'Please wait…':form==='Create league'?'Create league · $0.99':'Join league'} →</button>
+   {form==='Create league'&&rules()}
+   {form==='Create league'&&<button type="button" disabled={busy} onClick={()=>run('recover')}>Recover purchase · No charge</button>}
+   {form==='Create league'&&<p>Already paid? Use Recover purchase with the same Apple and Pickem HQ accounts.</p>}
+   {!(pending&&form==='Create league')&&<button disabled={busy}>{busy?'Please wait…':form==='Create league'?'Create league · $0.99':'Join league'} →</button>}
   </form>}
  </>:<>
   <small>NHL Pick’em{!preview&&' · Invite '+league.code}</small>
   <h2>{league.name}</h2>
+  {!preview&&<p>{league.points??1} {(league.points??1)===1?'point':'points'} per win · {league.closed?'Registration closed':league.limit?league.limit+' players max':'Unlimited players'}</p>}
+  {league.owner&&<button disabled={busy} className={s.row} onClick={()=>{
+   setForm(form==='manage'?'':'manage');setValue(league.name);setPoints(league.points??1);
+   setLimit(league.limit??0);setClosed(!!league.closed);setError('');setNotice('');
+  }}>League settings</button>}
+  {league.owner&&form==='manage'&&<form className={s.match} onSubmit={e=>{
+   e.preventDefault();void run('iceSettings',{name:value,points,limit,closed})
+  }}>
+   <label>League name<input required minLength={2} maxLength={40} value={value} onChange={e=>setValue(e.target.value)}/></label>
+   {rules(league.locked)}
+   <button disabled={busy}>Save settings</button>
+  </form>}
   {tab==='Ranks'?<>
    {league.delayed&&<p>Some results are still updating.</p>}
    <Standings ranks={league.ranks}/>
