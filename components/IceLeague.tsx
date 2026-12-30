@@ -1,4 +1,5 @@
 'use client';
+import {ChevronRight} from 'lucide-react';
 import {useEffect,useState,useRef} from 'react';
 import {hq} from '@/lib/hq/client';
 import {buyLeagueCreation,finishLeagueCreation,unfinishedLeagueCreations} from '@/lib/leaguePurchases';
@@ -66,13 +67,13 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
  {preview&&<p>Practice mode · Sample league and rankings</p>}
  {error&&<p role="alert">{error}</p>}
  {tab==='Scores'?<HockeyBoard readOnly saved={league?.picks}/>:!league||tab==='Leagues'?<>
-  <small>{tab==='Leagues'?'NHL Pick’em':'Choose a league'}</small>
-  {list?.map(l=><button disabled={busy} className={s.row} key={l.id} onClick={()=>run('iceView',{leagueId:l.id})}>
-   <span>{l.name}<em>{l.count} {l.count===1?'player':'players'}</em></span><b>Open →</b>
+  {tab!=='Leagues'&&<small>Choose a league</small>}
+  {list?.map(l=><button disabled={busy} className={s.league} key={l.id} onClick={()=>run('iceView',{leagueId:l.id})}>
+   <small>NHL Pick’em</small><span>{l.name}</span><em>{l.count} {l.count===1?'player':'players'}</em><ChevronRight aria-hidden/>
   </button>)}
   {!list&&!error&&<p>Loading leagues…</p>}
   {list?.length===0&&<p>Create a league or join with an invite code.</p>}
-  {!preview&&<div className={s.tabs}>{['Create league','Join with code'].map(label=><button disabled={busy} aria-pressed={form===label} key={label} onClick={()=>{setForm(label);setValue('');setError('')}}>{label}</button>)}</div>}
+  {!preview&&<div className={s.actions}>{['Create league','Join with code'].map(label=><button disabled={busy} aria-pressed={form===label} key={label} onClick={()=>{setForm(label);setValue('');setError('')}}>{label}</button>)}</div>}
   {form&&<form className={s.match} onSubmit={e=>{e.preventDefault();void run(form==='Create league'?'iceCreate':'iceJoin',{name:value,code:value})}}>
    <label>{form==='Create league'?'League name':'Invite code'}<input required minLength={form==='Create league'?2:6} maxLength={form==='Create league'?40:6} value={value} onChange={e=>setValue(e.target.value)}/></label>
    <button disabled={busy}>{busy?'Please wait…':form==='Create league'?'Create league · $0.99':'Join league'} →</button>

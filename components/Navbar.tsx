@@ -26,7 +26,7 @@ export default function Navbar(){
   <nav className="pass-nav" aria-label="Main navigation">
    {['Leagues','Picks','Ranks','Scores','More'].map((name,i)=>{
     const Icon=icons[i];
-    return <Link key={name} href={urls[i]} aria-current={active===i?'page':undefined}><Icon size={19}/>{name}</Link>
+    return <Link key={name} href={urls[i]} aria-current={active===i?'page':undefined}><Icon size={21}/>{name}</Link>
    })}
   </nav>
  </>

@@ -11,7 +11,6 @@
 .home button[aria-pressed=true],.tabs a:first-child{background:var(--accent);color:var(--base)}
 .game:before{content:'@';order:1}
 .game button:last-child{order:2}
-.league{display:block;padding:1rem 0;border-bottom:1px solid var(--panel)}
 @media(prefers-reduced-motion:no-preference){.home,.home button{transition:background-color .2s,color .2s}}
 .match{margin:14px 0;background:var(--panel);border-radius:20px;padding:14px}
 .match strong{color:var(--accent);font-size:.85rem}
@@ -20,25 +19,17 @@
 .home{padding-top:0}
 .home h1{font-size:clamp(32px,9vw,42px);letter-spacing:-.055em;line-height:1.1;margin:20px 0}
 .home h2{margin:6px 0}
-.home .row,.league{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;width:100%;margin:10px 0;padding:16px;background:var(--panel);border-radius:18px;overflow-wrap:anywhere}
-.league{display:block}
-.league:first-of-type{background:var(--accent);color:var(--base)}
-.league:first-of-type p{color:inherit}
 .row b{color:var(--accent);white-space:nowrap}
 .row[data-me=true]{outline:1px solid var(--accent)}
-.home em{display:block;font-size:12px;font-weight:500;font-style:normal;opacity:.78}
+.home em{display:block;font-size:14px;font-weight:500;font-style:normal;opacity:.78}
 .match .game button{display:grid;justify-content:center;min-width:0;overflow-wrap:anywhere;min-height:86px;font-size:18px}
 .match input{display:block;background:var(--base);border-radius:12px;padding:14px;width:100%;margin:8px 0;font-size:16px}
-.home .dock{display:flex;position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94%,480px);background:var(--panel);padding:6px;border-radius:36px;z-index:45;box-shadow:0 6px 28px #0007;border:1px solid #ffffff15}
-.home .dock :is(a,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;flex:1;padding:7px 0;font-weight:700;border-radius:28px}
 .match select{width:100%;background:var(--base);padding:12px;border-radius:12px;margin-top:10px;font-size:16px}
 .filters{display:flex;gap:8px;margin:12px 0}
-.home .filters button{min-height:38px;padding:6px;font-size:14px}
+.home .filters button{min-height:44px;padding:6px;font-size:14px}
 .home .scores button{align-items:center;text-align:left;font-size:18px;background:transparent;border-radius:0;border-top:1px solid #ffffff18;padding:9px 2px}
 .home .scores button[aria-pressed=true]{color:var(--accent)}
 .scores b{font-size:26px;font-variant-numeric:tabular-nums}
-.home small + button.row{background:var(--accent);color:var(--base);padding:20px;font-size:1.18rem}
-.home small + button.row b{color:inherit;font-size:.9rem}
 .home .row span{flex:1;text-align:left}
 .home .row[data-me=true]{background:var(--accent);color:var(--base);outline:0}
 .home .row[data-me=true] b{color:inherit}
@@ -47,16 +38,11 @@
 .surface:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px #ffffff22,inset 0 -12px 32px #0001;border-radius:inherit;background:repeating-linear-gradient(0deg,#fff0 0 13%,#fff1 13% 25%);mix-blend-mode:soft-light}
 .home[data-ice=true] .surface{background:#bdeaff}
 .home[data-ice=true] .surface:after{background:linear-gradient(118deg,transparent 35%,#fff8 46%,transparent 60%)}
-.home>small{display:block;margin-top:22px;font-size:11px;letter-spacing:.15em}
+.home>small{display:block;margin-top:22px;font-size:12px;letter-spacing:.08em}
 .home>h1{margin:5px 0 16px}
-.home .league small{font-size:11px;letter-spacing:.12em}
-.home .league:first-of-type small{color:inherit}
-.home .league strong,.intro a{display:inline-flex;align-items:center;gap:10px;border-radius:25px;font-size:14px;font-weight:750;padding:12px 18px;margin-top:16px;background:var(--base);color:white}
-.home .league:first-of-type strong{color:var(--accent)}
 .intro{background:var(--panel);padding:20px;border-radius:22px}
 .intro a{display:flex;justify-content:space-between;background:var(--accent);color:var(--base)}
-.intro h2,.league h2{letter-spacing:-.035em;font-size:24px;line-height:1.15;margin:0 0 10px}
-.home .league h2{margin:5px 0}
+.intro h2{letter-spacing:-.035em;font-size:24px;line-height:1.15;margin:0 0 10px}
 @media(prefers-reduced-motion:no-preference){
  .surface img{animation:appear .23s ease-out}
  .home :is(button,a):active{transform:scale(.98)}
@@ -66,13 +52,62 @@
 .position div:last-child{text-align:center}
 .position strong{display:block;font-size:36px;line-height:1;letter-spacing:-.05em}
 .position small,.position p{color:inherit}
-.position small{font-size:10px}
+.position small{font-size:12px}
 .position h2{font-size:26px;margin:0}
 .ranks{width:100%;border-spacing:0;border-collapse:separate;text-align:left;font-variant-numeric:tabular-nums;background:var(--panel);border-radius:20px;overflow:hidden;margin-bottom:14px}
 .ranks :is(th,td){padding:14px 8px;border-bottom:1px solid #ffffff12}
-.ranks thead{color:#bdd2e5;font-size:12px;text-transform:uppercase}
+.ranks thead{color:#bdd2e5;font-size:14px;text-transform:uppercase}
 .ranks tr[data-me=true]{color:var(--accent);background:#83e7ff14}
 .ranks th[scope=row]{overflow-wrap:anywhere}
 .ranks tr>*:first-child{padding-left:16px}
 .ranks tr>*:nth-child(3){text-align:right;white-space:nowrap}
 .ranks tr>*:last-child{text-align:right;font-weight:800;padding-right:16px}
+.home .row {
+ display:flex; align-items:center; justify-content:space-between;
+ width:100%; gap:12px; margin:8px 0; padding:14px 16px;
+ text-align:left; border-radius:14px; overflow-wrap:anywhere;
+}
+.home .heading {
+ display:flex; align-items:center; justify-content:space-between;
+ gap:8px; margin:24px 0 16px;
+}
+.heading small {font-size:.75rem; letter-spacing:.06em}
+.heading h1 {margin:4px 0; font-size:clamp(1.8rem,8vw,2.15rem); letter-spacing:-.04em; overflow-wrap:anywhere}
+.heading .surface {width:32%; margin:0; border-radius:12px; flex:none}
+.heading .surface img {height:68px; object-fit:cover}
+.home .league {
+ display:grid; grid-template-columns:minmax(0,1fr) auto;
+ gap:4px 12px; width:100%; margin:10px 0; padding:16px;
+ text-align:left; background:var(--panel); border:1px solid #ffffff18;
+ border-radius:16px; overflow-wrap:anywhere; line-height:1.3;
+}
+.league small {font-size:.75rem; letter-spacing:.07em}
+.home .league :is(h2,span) {margin:0; font-size:1.2rem; font-weight:700; letter-spacing:-.02em}
+.home .league :is(p,em) {font-size:.9rem; color:#c3d2db; font-weight:450; opacity:1}
+.league svg {grid-column:2; grid-row:1/4; align-self:center; color:var(--accent)}
+.actions {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:18px 0}
+.home .actions :is(a,button) {
+ display:grid; place-items:center; min-height:48px; padding:10px 5px;
+ border-radius:14px; font-size:.94rem; font-weight:700;
+ background:var(--panel); border:1px solid #ffffff30; text-align:center;
+}
+.home .actions :is(a:first-child,button[aria-pressed=true]),.home form.match button {
+ background:var(--accent); color:var(--base); justify-content:center;
+}
+.home .dock {background:var(--panel)}
+@media (hover:hover) {
+ .home .league:hover,.home .row:hover {box-shadow:inset 0 0 0 1px var(--accent)}
+}
+@media(max-width:359px) {
+ .heading .surface {width:27%}
+ .home .actions :is(a,button) {font-size:.875rem}
+ .ranks :is(th,td) {padding:12px 4px;font-size:.875rem}
+}
+.home .dock button[aria-pressed=false] {background:transparent}
+.home[data-ice=false] .heading .surface:after {
+ background:repeating-linear-gradient(to bottom,#c9ffdb99 0 2px,transparent 2px 7px)
+   12% center / 6px 100% no-repeat,
+   repeating-linear-gradient(to bottom,#c9ffdb99 0 2px,transparent 2px 7px)
+   88% center / 6px 100% no-repeat;
+ mix-blend-mode:normal;
+}
