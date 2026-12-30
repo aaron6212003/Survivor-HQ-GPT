@@ -73,8 +73,6 @@
 }
 .heading small {font-size:.75rem; letter-spacing:.06em}
 .heading h1 {margin:4px 0; font-size:clamp(1.8rem,8vw,2.15rem); letter-spacing:-.04em; overflow-wrap:anywhere}
-.heading .surface {width:32%; margin:0; border-radius:12px; flex:none}
-.heading .surface img {height:68px; object-fit:cover}
 .home .league {
  display:grid; grid-template-columns:minmax(0,1fr) auto;
  gap:4px 12px; width:100%; margin:10px 0; padding:16px;
@@ -99,15 +97,7 @@
  .home .league:hover,.home .row:hover {box-shadow:inset 0 0 0 1px var(--accent)}
 }
 @media(max-width:359px) {
- .heading .surface {width:27%}
  .home .actions :is(a,button) {font-size:.875rem}
  .ranks :is(th,td) {padding:12px 4px;font-size:.875rem}
 }
 .home .dock button[aria-pressed=false] {background:transparent}
-.home[data-ice=false] .heading .surface:after {
- background:repeating-linear-gradient(to bottom,#c9ffdb99 0 2px,transparent 2px 7px)
-   12% center / 6px 100% no-repeat,
-   repeating-linear-gradient(to bottom,#c9ffdb99 0 2px,transparent 2px 7px)
-   88% center / 6px 100% no-repeat;
- mix-blend-mode:normal;
-}

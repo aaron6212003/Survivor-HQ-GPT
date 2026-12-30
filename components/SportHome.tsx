@@ -1,7 +1,6 @@
 'use client';
 import {useState,useEffect} from 'react';
 
-import {Surface} from './PassIntro';
 import IceAlerts from './IceAlerts';
 import IceLeague from './IceLeague';
 import {House,CheckCheck,Trophy,Radio,ChevronRight,Ellipsis} from 'lucide-react';
@@ -35,7 +34,6 @@ export default function SportHome({leagues,week,warning,preview=false}:{preview?
         <small>{ice?'NHL · Ice Level':'NFL · Field Pass'}{!ice&&week?' · Week '+week:''}</small>
         <h1>{tab==='Leagues'?'My leagues':tab==='Ranks'?'Leaderboard':tab==='Picks'?'Game night':tab}</h1>
       </div>
-      {tab==='Leagues'&&<Surface ice={ice}/>}
     </header>
     {ice&&!preview&&<div hidden={tab!=='More'}><IceAlerts/></div>}
     {tab==='More'?<div>{['settings','login','matrix','teams','bingo','support'].map((url,i)=><Link className={styles.row} href={'/'+url} key={url}>{['Settings','Profile','NFL Matrix','NFL teams','Bingo','Support'][i]} <b>›</b></Link>)}</div>:ice?<IceLeague preview={preview} tab={tab} go={go}/>:<div>
