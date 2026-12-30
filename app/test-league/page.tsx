@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import {Surface} from '@/components/PassIntro';
 import {apiUrl} from '@/lib/apiUrl';
 
 type Access = { code: string; token: string };
@@ -49,17 +50,18 @@ export default function TestLeague() {
     try { await navigator.clipboard.writeText(`${window.location.origin}/test-league?code=${league?.code}`); setNotice('Invite link copied.'); }
     catch { setNotice(`Share this league code: ${league?.code}`); }
   }
-  return <div className="max-w-5xl mx-auto space-y-6">
-    <header className="rounded-3xl border border-emerald-900 bg-gradient-to-br from-emerald-950 to-slate-900 p-6 sm:p-9">
-      <p className="text-emerald-400 text-xs font-bold uppercase tracking-widest">Friends beta · Practice games</p>
-      <h1 className="text-3xl sm:text-4xl font-black mt-3">{league?.name || 'Let’s play a test league.'}</h1>
-      <p className="text-slate-300 mt-3 max-w-2xl">Shared picks, real members, and results you control. These four practice matchups repeat each round; they are not the live NFL schedule. No buy-ins.</p>
+  return <div className="practice-field max-w-5xl mx-auto space-y-5">
+    <header>
+      <p className="score-label">NFL  /  Field Pass · Practice</p>
+      <h1>{league?.name || 'Practice league'}</h1>
+      {!league&&<Surface ice={false}/>}
+      <p className="text-sm text-slate-400">{league?'Practice games · Round '+league.round:'Invite friends, pick four games and set the results yourself.'}</p>
     </header>
     {error && <div role="alert" className="p-4 rounded-xl border border-rose-700 bg-rose-950 text-rose-200">{error}</div>}
     {notice && <div role="status" className="p-4 rounded-xl bg-emerald-950 text-emerald-200">{notice}</div>}
     {!league ? <div className="grid md:grid-cols-2 gap-6">
       <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-5">
-        <div className="flex flex-wrap gap-2">{['create', 'join', 'restore'].map(m => <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m} className={`px-4 py-2 rounded-lg capitalize ${mode === m ? 'bg-emerald-400 text-slate-950 font-bold' : 'bg-slate-800'}`}>{m === 'restore' ? 'Restore access' : m}</button>)}</div>
+        <div className="practice-tabs">{['create', 'join', 'restore'].map(m => <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m} className={`px-4 py-2 rounded-lg capitalize ${mode === m ? 'bg-emerald-400 text-slate-950 font-bold' : 'bg-slate-800'}`}>{m === 'restore' ? 'Restore' : m}</button>)}</div>
         <form className="space-y-4" onSubmit={e => { e.preventDefault(); void act(mode === 'restore' ? 'view' : mode, mode === 'create' ? { name, playerName, format } : mode === 'join' ? { code, playerName } : {}, { code, token: mode === 'restore' ? restoreToken.trim() : '' }); }}>
           {mode === 'create' ? <><label className="block">League name<input className={`${field} mt-2`} value={name} onChange={e => setName(e.target.value)} required minLength={2} maxLength={60}/></label><label className="block">Format<select className={`${field} mt-2`} value={format} onChange={e => setFormat(e.target.value)}><option value="survivor">Survivor</option><option value="pickem">Straight Pick’em</option></select></label></> : <label className="block">League code<input className={`${field} mt-2 uppercase`} value={code} onChange={e => setCode(e.target.value)} required maxLength={8}/></label>}
           {mode !== 'restore' ? <label className="block">Your display name<input className={`${field} mt-2`} value={playerName} onChange={e => setPlayerName(e.target.value)} required minLength={2} maxLength={60} autoComplete="nickname"/></label> : <label className="block">Private player key<input className={`${field} mt-2`} type="password" value={restoreToken} onChange={e => setRestoreToken(e.target.value)} required/></label>}

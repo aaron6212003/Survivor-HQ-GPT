@@ -1,6 +1,7 @@
 'use client';
 import {useState,useEffect} from 'react';
 
+import {Surface} from './PassIntro';
 import IceAlerts from './IceAlerts';
 import IceLeague from './IceLeague';
 import {House,CheckCheck,Trophy,Radio,Ellipsis} from 'lucide-react';
@@ -29,16 +30,19 @@ export default function SportHome({leagues,week,warning,preview=false}:{preview?
     <div className={styles.tabs} role="group" aria-label="Sport">
       {['NFL','NHL'].map((sport,index)=><button key={sport} aria-pressed={ice===Boolean(index)} onClick={()=>select(sport)}>{sport}</button>)}
     </div>
+    <small>{ice?'NHL  /  Ice Level':'NFL  /  Field Pass'}{!ice&&week?' · Week '+week:''}</small>
     <h1>{tab==='Leagues'?'My leagues':tab==='Ranks'?'Leaderboard':tab==='Picks'?'Game night':tab}</h1>
-    {tab==='Leagues'&&<img src={ice?'/rink.svg':'/field.svg'} alt="" width="354" height="154"/>}
+    {tab==='Leagues'&&<Surface ice={ice}/>}
     {ice&&!preview&&<div hidden={tab!=='More'}><IceAlerts/></div>}
     {tab==='More'?<div>{['settings','login','matrix','teams','bingo','support'].map((url,i)=><Link className={styles.row} href={'/'+url} key={url}>{['Settings','Profile','NFL Matrix','NFL teams','Bingo','Support'][i]} <b>›</b></Link>)}</div>:ice?<IceLeague preview={preview} tab={tab} go={go}/>:<div>
-      <small>NFL{week?' · Week '+week:''}</small>
+
       {warning&&<p role="status">{warning}</p>}
-      {!leagues.length&&<h2>Create or join your first league</h2>}
+      {preview&&<Link className={styles.league} href="/test-league"><small>Practice · NFL</small><h2>Play with friends</h2><p>Make picks and run a practice round.</p><strong>Open practice →</strong></Link>}
+      {!preview&&!leagues.length&&<h2>Create or join your first league</h2>}
       {leagues.map(l=><Link className={styles.league} key={l.id} href={'/leagues/'+l.id+(tab==='Ranks'?'#standings':'')}>
-        <h2>{l.name} →</h2>
-        <p>{l.format==='pickem'?'Pick’em':'Survivor'} · {l.season} · {l.coOwner?'Co-owner':l.owner?'Commissioner':'Member'} · {l.entryCount} {l.entryCount===1?'entry':'entries'}</p>
+        <small>{l.format==='pickem'?'Straight Pick’em':'Survivor'} · {l.season}</small>
+        <h2>{l.name}</h2>
+        <p>{l.coOwner?'Co-owner':l.owner?'Commissioner':'Member'} · {l.entryCount} {l.entryCount===1?'entry':'entries'}</p><strong>{tab==='Ranks'?'View standings':'Open league'} →</strong>
       </Link>)}
       <div className={styles.tabs}><Link href="/leagues/create">Create league</Link><Link href="/leagues/join">Join with code</Link></div>
     </div>}

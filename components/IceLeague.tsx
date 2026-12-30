@@ -66,7 +66,7 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
  {preview&&<p>Practice mode · Sample league and rankings</p>}
  {error&&<p role="alert">{error}</p>}
  {tab==='Scores'?<HockeyBoard readOnly saved={league?.picks}/>:!league||tab==='Leagues'?<>
-  <small>NHL Pick’em · {tab==='Leagues'?'Ice Level':'Choose a league'}</small>
+  <small>{tab==='Leagues'?'NHL Pick’em':'Choose a league'}</small>
   {list?.map(l=><button disabled={busy} className={s.row} key={l.id} onClick={()=>run('iceView',{leagueId:l.id})}>
    <span>{l.name}<em>{l.count} {l.count===1?'player':'players'}</em></span><b>Open →</b>
   </button>)}
@@ -81,13 +81,32 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
   <small>NHL Pick’em{!preview&&' · Invite '+league.code}</small>
   <h2>{league.name}</h2>
   {tab==='Ranks'?<>
-   <p>One point per correct pick, including overtime and shootouts.</p>
    {league.delayed&&<p>Some results are still updating.</p>}
-   {league.ranks.map((r,i)=><div className={s.row} data-me={r.me} key={i}>
-    <b>#{league.ranks.findIndex(x=>x.points===r.points)+1}</b>
-    <span>{r.name}{r.me&&r.name!=='You'?' · You':''}<em>{r.points} correct of {r.played} final</em></span><b>{r.points} pts</b>
-   </div>)}
+   <Standings ranks={league.ranks}/>
   </>:<HockeyBoard preview={preview} saved={league.picks} busy={busy} save={(date,gameId,team)=>preview?setSample(old=>({...old,[gameId]:team})):run('icePick',{date,gameId,team})}/>}
  </>}
+ </>
+}
+
+function Standings({ranks}:{ranks:League['ranks']}){
+ const me=ranks.find(r=>r.me);
+ const rank=new Map<number,number>();
+ ranks.forEach((r,i)=>{if(!rank.has(r.points))rank.set(r.points,i+1)});
+ const gap=me?ranks[0].points-me.points:0;
+ const tied=me&&ranks.filter(r=>r.points===me.points).length>1;
+ return <>
+  {me&&<section className={s.position} aria-label="Your standing">
+   <div><small>Your rank</small><h2>{tied?'Tied ':''}#{rank.get(me.points)} of {ranks.length}</h2>
+   <p>{!ranks.some(r=>r.played)?'Waiting for final scores':gap?gap+(gap===1?' point':' points')+' behind first':tied?'Level with the leaders':'Leading the league'}</p></div>
+   <div><strong>{me.points}</strong><small>Points</small></div>
+  </section>}
+  <table className={s.ranks}>
+   <thead><tr><th>#</th><th>Player</th><th>W–L</th><th>Pts</th></tr></thead>
+   <tbody>{ranks.map((r,i)=><tr key={i} data-me={r.me}>
+    <td>{rank.get(r.points)}</td><th scope="row">{r.name}{r.me&&r.name!=='You'?' · You':''}</th>
+    <td>{r.points}–{r.played-r.points}</td><td>{r.points}</td>
+   </tr>)}</tbody>
+  </table>
+  <p>One point per correct pick, including overtime and shootouts.</p>
  </>
 }
