@@ -106,3 +106,16 @@
  background-image:linear-gradient(var(--team-base) 65%,var(--trim) 65%);
  background-size:4px 100%;background-repeat:no-repeat;
 }
+.setup {background:var(--panel);padding:16px;border:1px solid var(--edge);border-radius:18px}
+.setupTop,.setup label {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.home .setupTop button {flex:none;background:transparent;color:var(--ink);padding:8px}
+.setup fieldset {min-width:0}
+.setup fieldset>label:first-child {display:block;margin:12px 0 6px}
+.setup label {font-size:15px;font-weight:600;min-height:60px;border-top:1px solid var(--edge)}
+.setup label:first-child {border:0}
+.home .setup :is(input,select) {min-height:46px;color:white;background:var(--well);padding:10px;border-radius:12px;font-size:16px}
+.setup input {display:block;margin-top:8px;width:100%}
+.setup select {max-width:54%;text-overflow:ellipsis}
+.home .setup p {font-size:14px;color:var(--soft);margin:0 0 14px}
+.home .setup [role=alert] {color:#fecaca}
+.home .setup .submit {width:100%;background:var(--ink);color:var(--pitch);min-height:52px;margin-top:12px;font-size:16px}

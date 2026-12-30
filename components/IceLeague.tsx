@@ -22,17 +22,9 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
  const [points,setPoints]=useState(1);
  const [limit,setLimit]=useState(0);
  const [closed,setClosed]=useState(false);
- const [pending,setPending]=useState('');
  const [notice,setNotice]=useState('');
  const running=useRef(false);
- useEffect(()=>{
-   if(preview||!session)return;
-   let active=true;
-   unfinishedLeagueCreations().then(result=>{
-     if(active)setPending(result[0]?.transactionId||'');
-   }).catch(()=>{});
-   return ()=>{active=false};
- },[preview,session?.user.id]);
+ const [checkout,setCheckout]=useState('');
  function rules(locked=false){
    return <>
      <label>Points per correct pick<select disabled={locked} value={points} onChange={e=>setPoints(Number(e.target.value))}>
@@ -43,7 +35,7 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
        {[0,10,20,50,100].map(n=><option key={n} value={n}>{n||'Unlimited'}</option>)}
      </select></label>
      <label>Registration<select value={closed?'closed':'open'} onChange={e=>setClosed(e.target.value==='closed')}>
-       <option value="open">Open with invite code</option><option value="closed">Closed</option>
+       <option value="open">Invite code</option><option value="closed">Closed</option>
      </select></label>
    </>
  }
@@ -55,7 +47,7 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
   return ()=>{active=false};
  },[league?.id,tab]);
  useEffect(()=>{
-  if(tab==='Leagues'){setLeague(undefined);setForm('')}
+  if(tab==='Leagues')setLeague(undefined)
   if(preview){
    if(tab!=='Leagues')setLeague({id:'preview',name:'Frozen Fridays',code:'DEMO',picks:sample,ranks:[
     {name:'Ice Crew',points:14,played:19,me:false},{name:'You',points:12,played:19,me:true},{name:'Puck Club',points:9,played:18,me:false}
@@ -79,27 +71,41 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
   running.current=true;setNotice('');
   seq.current++;setBusy(true);setError('');
   try{
-   let transactionId;
-   const recover=action==='recover';
-   if(action==='iceCreate'||recover){
+   let transactionId:string|undefined;
+
+   if(action==='iceCreate'){
     if(!session||value.trim().length<2)throw Error('Enter your league name.');
     await hq({action:'iceReady'});
-    const pending=await unfinishedLeagueCreations();
-    transactionId=pending[0]?.transactionId;
-    if(!transactionId&&recover)throw Error('No unfinished purchase found. Check My leagues and your Apple purchase history before buying again.');
-    if(!transactionId)transactionId=(await buyLeagueCreation(session.user.id)).transactionId;
-    setPending(transactionId);
-    action='iceCreate';
+    transactionId=checkout;
+    if(!transactionId){
+      const transactions=await unfinishedLeagueCreations();
+      transactionId=transactions[0]?.transactionId;
+    }
+    if(!transactionId){
+      const purchase=await buyLeagueCreation(session.user.id);
+      transactionId=purchase.transactionId;
+    }
+    if(!transactionId)throw Error('Apple did not return a transaction ID.');
+    setCheckout(transactionId);
     input={name:value.trim(),points,limit,closed};
-    setNotice('Verifying your existing purchase…');
+    setNotice('Creating your league…');
    }
-   const data=await hq({action,leagueId:league?.id,...input,transactionId});
-   setLeague(data);setForm('');
+   const submit=()=>hq({action,leagueId:league?.id,...input,transactionId});
+   let data;
+   try{
+     data=await submit();
+   }catch(reason){
+     // Apple can take a moment to index a new sandbox transaction.
+     if(!transactionId||!(reason instanceof Error)||!reason.message.includes('Apple could not find this purchase'))throw reason;
+     await new Promise(resolve=>setTimeout(resolve,1500));
+     data=await submit();
+   }
+   setLeague(data);setForm('');setError('');
    if(action==='iceSettings')setNotice('League settings saved.');
    else if(action!=='icePick')go(tab==='Ranks'?'Ranks':'Picks');
    if(transactionId){
      setNotice('League ready · Invite code '+data.code);
-     try{await finishLeagueCreation(transactionId);setPending('')}
+     try{await finishLeagueCreation(transactionId);setCheckout('')}
      catch{setNotice('League ready. Apple confirmation is pending.')}
    }
   }catch(e){setNotice('');setError((e as Error).message)}
@@ -107,23 +113,40 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
  }
  return <>
  {preview&&<p>Practice mode · Sample league and rankings</p>}
+ {error&&!form&&<p role="alert">{error}</p>}
  {notice&&<p role="status">{notice}</p>}
- {pending&&!league&&<p>Unfinished purchase found. Enter your league name and tap Recover purchase.</p>}
- {error&&<p role="alert">{error}</p>}
  {tab==='Scores'?<HockeyBoard readOnly saved={league?.picks}/>:!league||tab==='Leagues'?<>
   {tab!=='Leagues'&&<small>Choose a league</small>}
+  {!form&&<>
   {list?.map(l=><button disabled={busy} className={s.league} key={l.id} onClick={()=>run('iceView',{leagueId:l.id})}>
    <small>NHL Pick’em</small><span>{l.name}</span><em>{l.count} {l.count===1?'player':'players'}</em><ChevronRight aria-hidden/>
   </button>)}
   {!list&&!error&&<AppLoader compact/>}
   {list?.length===0&&<p>Create a league or join with an invite code.</p>}
   {!preview&&<div className={s.actions}>{['Create league','Join with code'].map(label=><button disabled={busy} aria-pressed={form===label} key={label} onClick={()=>{setForm(label);setValue('');setError('');setNotice('');setPoints(1);setLimit(0);setClosed(false)}}>{label}</button>)}</div>}
-  {form&&<form className={s.match} onSubmit={e=>{e.preventDefault();void run(form==='Create league'?'iceCreate':'iceJoin',{name:value,code:value})}}>
-   <label>{form==='Create league'?'League name':'Invite code'}<input required minLength={form==='Create league'?2:6} maxLength={form==='Create league'?40:6} value={value} onChange={e=>setValue(e.target.value)}/></label>
-   {form==='Create league'&&rules()}
-   {form==='Create league'&&<button type="button" disabled={busy} onClick={()=>run('recover')}>Recover purchase · No charge</button>}
-   {form==='Create league'&&<p>Already paid? Use Recover purchase with the same Apple and Pickem HQ accounts.</p>}
-   {!(pending&&form==='Create league')&&<button disabled={busy}>{busy?'Please wait…':form==='Create league'?'Create league · $0.99':'Join league'} →</button>}
+  </>}
+  {form&&<form className={s.setup} onSubmit={e=>{
+    e.preventDefault();
+    if(form==='Create league')void run('iceCreate');
+    else void run('iceJoin',{code:value.trim()});
+  }}>
+    <div className={s.setupTop}>
+      <h2>{form==='Create league'?'New NHL league':'Join a league'}</h2>
+      <button type="button" disabled={busy} onClick={()=>{setForm('');setError('')}}>Cancel</button>
+    </div>
+    <fieldset disabled={busy}>
+      <label>{form==='Create league'?'League name':'Invite code'}
+        <input required minLength={form==='Create league'?2:6} maxLength={form==='Create league'?40:6}
+          placeholder={form==='Create league'?'Friday Night Hockey':'6-character code'}
+          value={value} onChange={e=>setValue(e.target.value)}/>
+      </label>
+      {form==='Create league'&&<>
+        <p>Pick the winner of each game before puck drop.</p>
+        {rules()}
+      </>}
+    </fieldset>
+    {error&&<p role="alert">{error}</p>}
+    <button className={s.submit} disabled={busy}>{busy?'Please wait…':form==='Create league'?(checkout?'Finish creating league':'Create league · $0.99'):'Join league'}</button>
   </form>}
  </>:<>
   <small>NHL Pick’em{!preview&&' · Invite '+league.code}</small>
@@ -138,17 +161,18 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
   }}>
    <label>League name<input required minLength={2} maxLength={40} value={value} onChange={e=>setValue(e.target.value)}/></label>
    {rules(league.locked)}
+   {error&&<p role="alert">{error}</p>}
    <button disabled={busy}>Save settings</button>
   </form>}
   {tab==='Ranks'?<>
    {league.delayed&&<p>Some results are still updating.</p>}
-   <Standings ranks={league.ranks}/>
+   <Standings ranks={league.ranks} points={league.points??1}/>
   </>:<HockeyBoard preview={preview} saved={league.picks} busy={busy} save={(date,gameId,team)=>preview?setSample(old=>({...old,[gameId]:team})):run('icePick',{date,gameId,team})}/>}
  </>}
  </>
 }
 
-function Standings({ranks}:{ranks:League['ranks']}){
+function Standings({ranks,points}:{ranks:League['ranks'];points:number}){
  const me=ranks.find(r=>r.me);
  const rank=new Map<number,number>();
  ranks.forEach((r,i)=>{if(!rank.has(r.points))rank.set(r.points,i+1)});
@@ -164,9 +188,9 @@ function Standings({ranks}:{ranks:League['ranks']}){
    <thead><tr><th>#</th><th>Player</th><th>W–L</th><th>Pts</th></tr></thead>
    <tbody>{ranks.map((r,i)=><tr key={i} data-me={r.me}>
     <td>{rank.get(r.points)}</td><th scope="row">{r.name}{r.me&&r.name!=='You'?' · You':''}</th>
-    <td>{r.points}–{r.played-r.points}</td><td>{r.points}</td>
+    <td>{r.points/points}–{r.played-r.points/points}</td><td>{r.points}</td>
    </tr>)}</tbody>
   </table>
-  <p>One point per correct pick, including overtime and shootouts.</p>
+  <p>{points} {points===1?'point':'points'} per correct pick, including overtime and shootouts.</p>
  </>
 }
