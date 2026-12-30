@@ -25,7 +25,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{__html:`try{for(const sport of ['NFL','NHL']){const c=localStorage.getItem('hq.color.'+sport);if(/^#[0-9a-f]{6}$/i.test(c))document.documentElement.style.setProperty('--'+sport,c)}}catch{}`}}/></head>
+      <head><script dangerouslySetInnerHTML={{__html:`try{for(const sport of ['NFL','NHL']){const t=JSON.parse(localStorage.getItem('hq.team.'+sport)||'null');const valid=/^#[0-9a-f]{6}$/i;if(t&&valid.test(t.base)&&valid.test(t.accent)){const style=document.documentElement.style;style.setProperty('--'+sport+'-base',t.base);style.setProperty('--'+sport,t.accent);continue}const c=localStorage.getItem('hq.color.'+sport);if(/^#[0-9a-f]{6}$/i.test(c))document.documentElement.style.setProperty('--'+sport,c)}}catch{}`}}/></head>
       <body className="bg-[#080b10] text-slate-100 min-h-screen flex flex-col font-sans antialiased">
         <AccountProvider>
         <Navbar />
