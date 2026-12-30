@@ -66,3 +66,54 @@ body:has(.pass-top) :is(a,button,input,select,textarea):focus-visible {outline:3
 body:has(.pass-top) :is(a,button,select) {touch-action:manipulation}
 body>main :is(.sports-action,.practice-tabs button,select) {min-height:44px}
 html:has(.pass-top) {scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+
+body:has(.pass-top) {--choice:var(--NFL, #ddff60)}
+body:has([data-ice=true],.pass-top[data-hockey=true]) {--choice:var(--NHL, #83e7ff)}
+@supports (color:oklch(from red l c h)) {
+ body:has(.pass-top),body:has([data-ice=true],.pass-top[data-hockey=true]) {
+  --ink:oklch(from var(--choice) max(.8,l) min(.19,c) h);
+  --pitch:color-mix(in srgb, #080e14 90%, var(--NFL,#589e3c));
+  --card:color-mix(in srgb, #101922 82%, var(--NFL,#509057));
+  --edge:color-mix(in srgb,var(--card) 80%,var(--ink));
+  --well:color-mix(in srgb,var(--pitch) 80%,black);
+ }
+ body:has([data-ice=true],.pass-top[data-hockey=true]) {
+  --pitch:color-mix(in srgb,#070e18 90%,var(--NHL,#105897));
+  --card:color-mix(in srgb,#101922 82%,var(--NHL,#317edc));
+ }
+}
+.appearance {margin:18px 0 26px;background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:16px 16px 4px}
+.appearance h2 {font-size:18px;font-weight:650}
+.appearance p {color:var(--soft);font-size:14px;line-height:1.45;margin:4px 0 14px}
+.appearance div,.appearance label {display:flex;align-items:center;gap:16px}
+.appearance div {border-top:1px solid var(--edge);padding:5px 0}
+.appearance label {flex:1;justify-content:space-between;font-weight:650}
+body>main .appearance input[type=color] {width:68px;height:44px;padding:4px;border:1px solid var(--edge);cursor:pointer}
+.appearance button {min-height:44px;color:var(--ink);font-size:14px}
+.appearance button:disabled {color:var(--soft)}
+.sport-loader {display:grid;place-items:center;min-height:240px;color:var(--ink)}
+.sport-loader svg {width:160px}
+.sport-loader[data-compact=true] {min-height:84px}
+.sport-loader[data-compact=true] svg {width:112px}
+.sport-loader .ice,body:has([data-ice=true],.pass-top[data-hockey=true]) .sport-loader .gridiron {display:none}
+body:has([data-ice=true],.pass-top[data-hockey=true]) .sport-loader .ice {display:inline}
+@media(prefers-reduced-motion:no-preference){
+ .sport-loader .play {animation:hq-pass 1.45s ease-in-out infinite}
+ .sport-loader .ball {transform-origin:90px 42px;animation:hq-spin 1.45s ease-in-out infinite}
+ @keyframes hq-pass {
+  0% {transform:translateX(-62px);opacity:0}
+  18%,80% {opacity:1}
+  100% {transform:translateX(62px);opacity:0}
+ }
+ @keyframes hq-spin {to {transform:rotate(360deg)}}
+}
+body>main .app-settings select {
+ appearance:none; min-height:48px; padding:12px 40px 12px 14px; text-overflow:ellipsis;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cpath d='M4 6l5 5 5-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E");
+ background-position:right 14px center; background-repeat:no-repeat;
+}
+body>main .app-settings .divide-y {background:var(--card);border-color:var(--edge)}
+.app-settings [role=switch][aria-checked=true] {background:var(--ink);border-color:var(--ink)}
+.app-settings [role=switch][aria-checked=true] span {background:var(--pitch)}
+.app-settings [role=switch]::after {content:"";position:absolute;inset:-9px -4px}
+.app-settings .divide-y>div>span:last-child {margin-left:auto;flex-shrink:0}

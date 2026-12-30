@@ -1,5 +1,5 @@
-.home{--base:#101e18;--panel:#20382c;--accent:#ddff60;margin:auto;max-width:32rem;padding:1rem;background:var(--base);border-radius:24px;color:white}
-.home[data-ice=true]{--base:#081523;--panel:#162d44;--accent:#83e7ff}
+.home{--base:var(--pitch);--panel:var(--card);--accent:var(--ink);margin:auto;max-width:32rem;padding:1rem;background:var(--base);border-radius:24px;color:white}
+
 .home img{width:100%;margin:1rem 0}
 .home h1{font-size:2rem;letter-spacing:-.04em;font-weight:800}
 .home h2{font-size:1.3rem;font-weight:700;overflow-wrap:anywhere}

@@ -16,7 +16,7 @@ export default function PassIntro({href}:{href:string}){
  return <section className={s.home} data-ice={ice}>
   <div className={s.tabs} role="group" aria-label="Sport">
    {['NFL','NHL'].map(sport=><button key={sport} aria-pressed={ice===(sport==='NHL')} onClick={()=>{
-    setIce(sport==='NHL');localStorage.setItem('hq.sport',sport);
+    setIce(sport==='NHL');localStorage.setItem('hq.sport',sport);window.dispatchEvent(new Event('sportchange'));
    }}>{sport}</button>)}
   </div>
   <small>{ice?'NHL  /  Ice Level':'NFL  /  Field Pass'}</small>

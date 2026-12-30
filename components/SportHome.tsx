@@ -23,7 +23,7 @@ export default function SportHome({leagues,week,warning,preview=false}:{preview?
   function select(sport:string){
     history.replaceState(history.state,'',location.pathname+location.search);go('Leagues');setIce(sport==='NHL');
     if(preview)return;
-    try{localStorage.setItem('hq.sport',sport)}catch{}
+    try{localStorage.setItem('hq.sport',sport);window.dispatchEvent(new Event('sportchange'))}catch{}
   }
   return <section data-pass="" className={styles.home} data-ice={ice}>
     <div className={styles.tabs} role="group" aria-label="Sport">

@@ -7,13 +7,18 @@ import {useAccount} from './AccountProvider';
 import ProfileAvatar from './ProfileAvatar';
 
 const icons=[House,CheckCheck,Trophy,Radio,Ellipsis];
-const shared=['/login','/settings','/support','/terms','/privacy'];
+const shared=['/','/leagues','/login','/settings','/support','/terms','/privacy'];
 export default function Navbar(){
  const path=usePathname();
  const {session,boot}=useAccount();
  const [ice,setIce]=useState(false);
  useEffect(()=>{
-  setIce(shared.includes(path)&&localStorage.getItem('hq.sport')==='NHL');
+  function update(){
+    try{setIce(shared.includes(path)&&localStorage.getItem('hq.sport')==='NHL')}catch{}
+  }
+  update();
+  window.addEventListener('sportchange',update);
+  return ()=>window.removeEventListener('sportchange',update);
  },[path]);
  const urls=['/leagues',ice?'/leagues#Picks':'/picks','/leagues#Ranks',ice?'/leagues#Scores':'/schedule','/leagues#More'];
  const active=path==='/picks'?1:path==='/schedule'?3:path.startsWith('/leagues')||path==='/'?0:4;

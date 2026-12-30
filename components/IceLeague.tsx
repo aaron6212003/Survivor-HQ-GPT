@@ -1,4 +1,5 @@
 'use client';
+import AppLoader from './AppLoader';
 import {ChevronRight} from 'lucide-react';
 import {useEffect,useState,useRef} from 'react';
 import {hq} from '@/lib/hq/client';
@@ -71,7 +72,7 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
   {list?.map(l=><button disabled={busy} className={s.league} key={l.id} onClick={()=>run('iceView',{leagueId:l.id})}>
    <small>NHL Pick’em</small><span>{l.name}</span><em>{l.count} {l.count===1?'player':'players'}</em><ChevronRight aria-hidden/>
   </button>)}
-  {!list&&!error&&<p>Loading leagues…</p>}
+  {!list&&!error&&<AppLoader compact/>}
   {list?.length===0&&<p>Create a league or join with an invite code.</p>}
   {!preview&&<div className={s.actions}>{['Create league','Join with code'].map(label=><button disabled={busy} aria-pressed={form===label} key={label} onClick={()=>{setForm(label);setValue('');setError('')}}>{label}</button>)}</div>}
   {form&&<form className={s.match} onSubmit={e=>{e.preventDefault();void run(form==='Create league'?'iceCreate':'iceJoin',{name:value,code:value})}}>

@@ -24,7 +24,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{__html:`try{for(const sport of ['NFL','NHL']){const c=localStorage.getItem('hq.color.'+sport);if(/^#[0-9a-f]{6}$/i.test(c))document.documentElement.style.setProperty('--'+sport,c)}}catch{}`}}/></head>
       <body className="bg-[#080b10] text-slate-100 min-h-screen flex flex-col font-sans antialiased">
         <AccountProvider>
         <Navbar />

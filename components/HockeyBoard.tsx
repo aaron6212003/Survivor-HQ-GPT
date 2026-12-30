@@ -1,4 +1,5 @@
 'use client';
+import AppLoader from './AppLoader';
 import {useEffect,useState} from 'react';
 import {apiUrl} from '@/lib/apiUrl';
 import type {scoreboard} from '@/lib/hq/nhl.mjs';
@@ -51,7 +52,7 @@ export default function HockeyBoard({saved,save,busy,readOnly,preview}:{saved?:R
     {readOnly&&<div className={styles.filters}>{['All','Live','Final'].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div>}
     {failed?<button role="button" onClick={()=>setRetry(n=>n+1)}>
       {board?'Scores may be outdated':'Scores unavailable'} · Retry
-    </button>:!board?<p role="status">Loading games…</p>:null}
+    </button>:!board?<AppLoader compact/>:null}
     {board&&<>
       <small>{new Date(board.date+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})} · Eastern time</small>
       {!board.games.length&&<p>No games scheduled.</p>}
