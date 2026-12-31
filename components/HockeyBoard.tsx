@@ -8,7 +8,7 @@ import styles from './SportHome.module.css';
 type Board=Awaited<ReturnType<typeof scoreboard>>;
 const time=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});
 
-export default function HockeyBoard({saved,save,busy,readOnly,preview}:{saved?:Record<number,string>;save?:(date:string,id:number,team:string)=>void;busy?:boolean;readOnly?:boolean;preview?:boolean}={}){
+export default function HockeyBoard({saved,save,busy,readOnly,preview,format='every-game'}:{saved?:Record<number,string>;save?:(date:string,id:number,team:string)=>void;busy?:boolean;readOnly?:boolean;preview?:boolean;format?:string}={}){
   const [favorite,setFavorite]=useState('');
   useEffect(()=>{setFavorite(localStorage.getItem('hq.ice.team')||'')},[]);
   const [filter,setFilter]=useState('All');
@@ -44,10 +44,10 @@ export default function HockeyBoard({saved,save,busy,readOnly,preview}:{saved?:R
   const visible=board?.games.filter(g=>!readOnly||filter==='All'||g.status.startsWith(filter))??[];
   return <>
     <div className={styles.tabs} role="group" aria-label="Game day">
-      {['Yesterday','Today','Tomorrow'].map((label,i)=>
-        <button key={label} aria-pressed={day===i-1} onClick={()=>{
-          if(day!==i-1){setBoard(undefined);setFailed(false);setDay(i-1)}
-        }}>{label}</button>)}
+      {(readOnly?Array.from({length:9},(_,i)=>i-1):Array.from({length:8},(_,i)=>i)).map(i=>
+        <button key={i} aria-pressed={day===i} onClick={()=>{
+          if(day!==i){setBoard(undefined);setFailed(false);setDay(i)}
+        }}>{i===-1?'Yesterday':i===0?'Today':i===1?'Tomorrow':new Date(Date.now()+i*86400000).toLocaleDateString('en-US',{weekday:'short',timeZone:'America/New_York'})}</button>)}
     </div>
     {readOnly&&<div className={styles.filters}>{['All','Live','Final'].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div>}
     {failed?<button role="button" onClick={()=>setRetry(n=>n+1)}>
@@ -55,10 +55,11 @@ export default function HockeyBoard({saved,save,busy,readOnly,preview}:{saved?:R
     </button>:!board?<AppLoader compact/>:null}
     {board&&<>
       <small>{new Date(board.date+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})} · Eastern time</small>
+      {format==='saturday'&&new Date(board.date+'T12:00:00Z').getUTCDay()!==6&&!readOnly&&<p>This league picks Saturday games. Choose Saturday above.</p>}
       {!board.games.length&&<p>No games scheduled.</p>}
       {!!board.games.length&&!visible.length&&<p>No {filter.toLowerCase()} games for this day.</p>}
       {visible.map(g=>{
-        const open=g.status==='Scheduled'&&now<g.start&&!failed;
+        const open=g.status==='Scheduled'&&now<g.start&&!failed&&(readOnly||format!=='saturday'||new Date(board.date+'T12:00:00Z').getUTCDay()===6);
         const label=g.status==='Scheduled'?(now>=g.start?'Awaiting update':time.format(g.start)):g.status;
         return <article key={g.id} className={styles.match}>
           <strong>{label}</strong><div className={readOnly?styles.scores:styles.game}>

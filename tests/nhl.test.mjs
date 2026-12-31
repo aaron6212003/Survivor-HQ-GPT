@@ -22,6 +22,21 @@ test('NHL feed distinguishes live, postponed, overtime and shootout games',async
 });
 
 import {pick,settle,view} from '../lib/hq/ice.mjs';
+test('NHL formats enforce daily, weekly, and Saturday pick rules',()=>{
+ const make=(id,date)=>({date,games:[{id,start:1000,status:'Scheduled',away:{code:'PIT'},home:{code:'NYR'}}]});
+ const daily={format:'daily',members:[],games:{}};
+ pick(daily,'a',make(1,'2026-12-21'),1,'PIT',1);
+ pick(daily,'a',make(2,'2026-12-21'),2,'NYR',1);
+ assert.equal(daily.games[1],undefined);
+ assert.equal(daily.games[2].choices.a,'NYR');
+ const weekly={format:'weekly-five',members:[],games:{}};
+ for(let i=0;i<5;i++)pick(weekly,'a',make(i+1,`2026-12-${21+i}`),i+1,'PIT',1);
+ assert.throws(()=>pick(weekly,'a',make(6,'2026-12-26'),6,'PIT',1),/five/);
+ pick(weekly,'a',make(7,'2026-12-28'),7,'PIT',1);
+ const saturday={format:'saturday',members:[],games:{}};
+ assert.throws(()=>pick(saturday,'a',make(1,'2026-12-25'),1,'PIT',1),/Saturday/);
+ pick(saturday,'a',make(2,'2026-12-26'),2,'PIT',1);
+});
 test('league picks stay private, lock at puck drop and count finals once',()=>{
  const s={members:[{userId:'a',name:'A'},{userId:'b',name:'B'}],games:{}};
  const game={id:10,start:50,status:'Scheduled',away:{code:'PIT',score:3},home:{code:'NYR',score:2}};
@@ -52,4 +67,19 @@ test('NHL commissioner manages registration and locks scoring after picks',async
  state.games[10]={winner:'PIT',choices:{a:'PIT'}};
  assert.equal(view(state,'a').ranks[0].points,2);
  await assert.rejects(iceAction(db,{id:'a'},null,{...edit,points:3}),/locks/);
+});
+
+test('paid NHL join stays pending until commissioner activates the player',async()=>{
+ const {iceAction}=await import('../lib/hq/ice.mjs');
+ const state={sport:'nhl',id:'ice',code:'ABCDEF',name:'Ice Club',entryFee:'5',ownerId:'owner',members:[{userId:'owner',name:'Owner'}],games:{}};
+ const db={from(){return {select(){return this},eq(){return this},update(){return this},maybeSingle(){return {data:{id:'ice',revision:1,state}}}}}};
+ const preview=await iceAction(db,{id:'friend'},null,{action:'icePreview',code:'ABCDEF'});
+ assert.equal(preview.entryFee,'5');
+ const joined=await iceAction(db,{id:'friend'},{display_name:'Friend'},{action:'iceJoin',code:'ABCDEF'});
+ assert.equal(joined.pending,true);
+ assert.equal(joined.ranks.some(r=>r.name==='Friend'),false);
+ await assert.rejects(iceAction(db,{id:'friend'},null,{action:'icePick',leagueId:'ice',date:'2026-12-30',gameId:1,team:'PIT'}),/activate/);
+ const activated=await iceAction(db,{id:'owner'},null,{action:'iceApprove',leagueId:'ice',memberId:'friend'});
+ assert.equal(activated.requests.length,0);
+ assert.equal(view(state,'friend').pending,false);
 });
