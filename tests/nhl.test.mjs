@@ -30,6 +30,9 @@ test('a commissioner can change format now or schedule it after current picks',a
  assert.equal(changed.nextFormat,null);
  assert.equal(changed.currentWeekPickCount,0);
  assert.equal(state.games[10],undefined);
+ const renamed=await iceAction(db,{id:'owner'},null,{action:'iceRename',leagueId:'ice',name:'Saturday Crew'});
+ assert.equal(renamed.name,'Saturday Crew');
+ assert.equal(renamed.format,'daily');
 });
 
 test('NHL odds match the right game and keep one sportsbook together',()=>{

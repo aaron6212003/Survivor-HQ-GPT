@@ -2,6 +2,7 @@
 import {useState,useEffect} from 'react';
 
 import IceAlerts from './IceAlerts';
+import IceLeagueAlerts from './IceLeagueAlerts';
 import IceLeague from './IceLeague';
 import {House,CheckCheck,Trophy,Radio,ChevronRight,Ellipsis} from 'lucide-react';
 const dock=[House,CheckCheck,Trophy,Radio,Ellipsis];
@@ -29,14 +30,15 @@ export default function SportHome({leagues,week,warning,preview=false}:{preview?
     <div className={styles.tabs} role="group" aria-label="Sport">
       {['NFL','NHL'].map((sport,index)=><button key={sport} aria-pressed={ice===Boolean(index)} onClick={()=>select(sport)}>{sport}</button>)}
     </div>
-    <header className={styles.heading}>
+    {!ice&&<header className={styles.heading}>
       <div>
         <small>{ice?'NHL · Ice Level':'NFL · Field Pass'}{!ice&&week?' · Week '+week:''}</small>
         <h1>{tab==='Leagues'?'My leagues':tab==='Ranks'?'Leaderboard':tab==='Picks'?'Game night':tab}</h1>
       </div>
-    </header>
-    {ice&&!preview&&<div hidden={tab!=='More'}><IceAlerts/></div>}
-    {tab==='More'?<div>{(ice?[['settings','Settings'],['login','Profile'],['nhl-matrix','NHL Ice Matrix'],['support','Support']]:[['settings','Settings'],['login','Profile'],['matrix','NFL Matrix'],['teams','NFL teams'],['bingo','Bingo'],['support','Support']]).map(([url,label])=><Link className={styles.row} href={'/'+url} key={url}>{label} <b>›</b></Link>)}</div>:ice?<IceLeague preview={preview} tab={tab} go={go}/>:<div>
+    </header>}
+    {ice&&!preview&&<div hidden={tab!=='More'}><IceLeagueAlerts/><IceAlerts/></div>}
+    {tab==='More'&&<div>{(ice?[['settings','Settings'],['login','Profile'],['nhl-matrix','NHL Ice Matrix'],['support','Support']]:[['settings','Settings'],['login','Profile'],['matrix','NFL Matrix'],['teams','NFL teams'],['bingo','Bingo'],['support','Support']]).map(([url,label])=><Link className={styles.row} href={'/'+url} key={url}>{label} <b>›</b></Link>)}</div>}
+    {ice?<div hidden={tab==='More'}><IceLeague preview={preview} tab={tab} go={go}/></div>:tab!=='More'&&<div>
 
       {warning&&<p role="status">{warning}</p>}
       {preview&&<Link className={styles.league} href="/test-league"><small>Practice · NFL</small><h2>Play with friends</h2><p>Make picks and run a practice round.</p><ChevronRight aria-hidden/></Link>}

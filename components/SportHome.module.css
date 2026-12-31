@@ -185,7 +185,7 @@
 .home .iceTeamTiles button:active{transform:none}
 .home .iceTeamTiles button:disabled{opacity:.6}
 .home .iceTeamTiles button[aria-pressed=true]:disabled{opacity:1}
-.home .floatingPicks{position:fixed;z-index:35;bottom:calc(100px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:44px;padding:9px 18px;border-radius:999px;background:var(--accent);color:var(--base);box-shadow:0 10px 30px #0008;font-size:13px;font-weight:800;white-space:nowrap}
+.home .floatingPicks{position:fixed;z-index:35;bottom:calc(100px + env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right));min-height:44px;padding:9px 18px;border-radius:999px;background:var(--accent);color:var(--base);box-shadow:0 10px 30px #0008;font-size:13px;font-weight:800;white-space:nowrap}
 .floatingPicks span{margin-left:9px}
 .picksOverlay{position:fixed;inset:0;z-index:70;background:#0009;display:flex;align-items:flex-end}
 .picksSheet{width:100%;max-height:70vh;overflow:auto;padding:22px 18px calc(30px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:var(--panel);box-shadow:0 -10px 35px #0007}
@@ -256,3 +256,24 @@
 .iceReminderRow small{font-size:10px;letter-spacing:0;text-transform:none;color:var(--soft)}
 .home .iceReminderRow button{flex:none;min-height:34px;padding:6px 12px;border-radius:8px;background:var(--accent);color:var(--base);font-size:11px}
 .iceReminderRow p{width:100%;margin:0;font-size:11px}
+.iceListTitle{margin:4px 0 14px;font-size:22px;letter-spacing:-.03em}
+.iceHomeSummary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;padding:15px;border:1px solid var(--edge);border-radius:14px;background:var(--panel)}
+.iceHomeSummary>div{display:grid;gap:4px;min-width:0}
+.iceHomeSummary span{color:var(--soft);font-size:11px}
+.iceHomeSummary strong{font-size:16px;line-height:1.2}
+.home .iceHomeSummary button,.home .iceHomeRank{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 14px;border-radius:10px;background:var(--accent);color:var(--base);font-size:13px;font-weight:800}
+.home .iceHomeSummary button{grid-column:1/-1}
+.iceHomeSummary svg,.iceHomeRank svg{width:16px;height:16px}
+.home .iceHomeRank{width:100%;margin:12px 0;background:var(--well);color:var(--accent);border:1px solid var(--edge)}
+.iceRequests{margin:12px 0;padding:14px;border:1px solid var(--accent);border-radius:12px;background:var(--panel)}
+.iceRequests h3{margin:0;font-size:16px}
+.iceRequests p{margin:4px 0 10px;color:var(--soft);font-size:12px}
+.iceRequests>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:9px;border-top:1px solid var(--edge);font-size:13px}
+.home .iceRequests button{min-height:38px;padding:8px 11px;border-radius:8px;background:var(--accent);color:var(--base);font-size:11px;font-weight:800}
+.icePending{padding:12px;border:1px solid var(--edge);border-radius:10px;color:var(--soft);font-size:12px}
+.iceAlertSettings{margin:12px 0 18px;padding:15px;border:1px solid var(--edge);border-radius:14px;background:var(--panel)}
+.iceAlertSettings h2{margin:0;font-size:18px}
+.iceAlertSettings p{margin:5px 0 12px;color:var(--soft);font-size:12px;line-height:1.4}
+.iceAlertSettings>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--edge);font-size:13px}
+.home .iceAlertSettings button{min-width:48px;min-height:34px;padding:6px 10px;border:1px solid var(--edge);border-radius:8px;color:var(--accent);font-size:12px;font-weight:800}
+.home .iceAlertSettings button[aria-pressed=true]{background:var(--accent);color:var(--base)}

@@ -69,14 +69,13 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
   return ()=>{active=false};
  },[league?.id,tab]);
  useEffect(()=>{
-  if(tab==='Leagues')setLeague(undefined)
   if(preview){
    if(tab!=='Leagues')setLeague({id:'preview',name:'Frozen Fridays',code:'DEMO',picks:sample,ranks:[
     {name:'Ice Crew',points:14,played:19,me:false},{name:'You',points:12,played:19,me:true},{name:'Puck Club',points:9,played:18,me:false}
    ]});
    return;
   }
-  if(!league||tab==='Leagues')return;
+  if(!league)return;
   const interval=setInterval(async()=>{
    if(document.hidden||busy)return;
    const stamp=++seq.current;
@@ -127,7 +126,8 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
    if(action==='iceArchive'){setLeague(undefined);setList(old=>old?.filter(item=>item.id!==league?.id));setForm('');go('Leagues');setNotice('League removed from your list.');return true;}
    setLeague(data);setForm('');setError('');
    if(action==='iceSettings')setNotice(data.nextFormat?`${iceFormat(data.nextFormat.format).label} starts Monday, ${new Date(data.nextFormat.effectiveWeek+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}.`:`Rules updated: ${iceFormat(data.format).label}.`);
-   else if(action!=='icePick'&&action!=='icePreview')go(tab==='Ranks'?'Ranks':'Picks');
+   if(action==='iceRename')setNotice('League name saved.');
+   else if(action==='iceView'||action==='iceCreate'||action==='iceJoin')go('Leagues');
    if(transactionId){
      setNotice('League ready · Invite code '+data.code);
      try{await finishLeagueCreation(transactionId);setCheckout('')}
@@ -141,9 +141,9 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
  {preview&&<p>Practice mode · Sample league and rankings</p>}
  {error&&!form&&<p role="alert">{error}</p>}
  {notice&&<p role="status">{notice}</p>}
- {tab==='Scores'?<HockeyBoard readOnly saved={league?.picks}/>:!league||tab==='Leagues'?<>
+ {tab==='Scores'?<HockeyBoard readOnly saved={league?.picks}/>:!league?<>
   {tab!=='Leagues'&&<small>Choose a league</small>}
-  {!form&&<>
+  {!form&&<><h2 className={s.iceListTitle}>My NHL leagues</h2>
   {list?.map(l=><button disabled={busy} className={s.league} key={l.id} onClick={()=>run('iceView',{leagueId:l.id})}>
    <small>NHL Pick’em</small><span>{l.name}</span><em>{l.count} {l.count===1?'player':'players'}</em><ChevronRight aria-hidden/>
   </button>)}
@@ -179,54 +179,53 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
  </>:<>
   <button type="button" className={s.iceBack} onClick={()=>{setLeague(undefined);setForm('');setInviteOpen(false);go('Leagues');window.scrollTo(0,0)}}>← All NHL leagues</button>
   <div className={s.iceLeagueHeader}>
-   <div><small>NHL Pick’em · {iceFormat(league.format).label}</small><h2>{league.name}</h2></div>
-   {!preview&&<div className={s.iceHeaderActions}>
+   <div><small>{tab==='Leagues'?iceFormat(league.format).label:tab==='Ranks'?'Standings':'Picks'}</small><h2>{league.name}</h2></div>
+   {tab==='Leagues'&&!preview&&<div className={s.iceHeaderActions}>
     {league.owner&&<button aria-expanded={form==='manage'} onClick={()=>{
      setForm(form==='manage'?'':'manage');setInviteOpen(false);setValue(league.name);setPoints(league.points??1);
      setLimit(league.limit??0);setClosed(!!league.closed);setFormat(league.nextFormat?.format??league.format??'every-game');setFormatTiming('now');setConfirmReset(false);setEntryFee(league.entryFee??'');setVenmoLink(league.venmoLink??'');setZelleContact(league.zelleContact??'');setError('');setNotice('');
-    }}>Rules</button>}
+    }}>Manage</button>}
     <button onClick={()=>{setInviteOpen(true);setForm('')}}>Invite</button>
    </div>}
   </div>
-  {league.owner&&form==='manage'&&<form className={s.setup} onSubmit={e=>{
-   e.preventDefault();void run('iceSettings',{name:value,points,limit,closed,format,formatTiming,confirmReset,entryFee,venmoLink,zelleContact})
+  {tab==='Leagues'&&league.owner&&form==='manage'&&<form className={s.setup} onSubmit={e=>{
+   e.preventDefault();void run('iceSettings',{name:league.name,points,limit,closed,format,formatTiming,confirmReset,entryFee,venmoLink,zelleContact})
   }}>
    <div className={s.setupTop}><h2>League rules</h2><button type="button" onClick={()=>setForm('')}>Close</button></div>
    <p>Choose how your league makes picks. Changes to the format may begin next Monday if this week already has picks.</p>
    {rules(league.locked)}
    {format!==league.format&&!!league.currentWeekPickCount&&<div className={s.iceRuleChange}><strong>{league.currentWeekPickCount} {league.currentWeekPickCount===1?'pick':'picks'} saved this week</strong><label>When should the new format start?<select value={formatTiming} onChange={event=>{setFormatTiming(event.target.value);setConfirmReset(false)}}><option value="now">Now</option><option value="next">Next Monday</option></select></label>{formatTiming==='now'&&<label className={s.iceConfirm}><input type="checkbox" checked={confirmReset} onChange={event=>setConfirmReset(event.target.checked)}/>I understand that changing now removes every player’s picks from this week, including completed games.</label>}</div>}
-   <label>League name<input required minLength={2} maxLength={40} value={value} onChange={e=>setValue(e.target.value)}/></label>
+   <details className={s.iceLeagueDetails}><summary>Rename league</summary><label>New league name<input minLength={2} maxLength={40} value={value} onChange={e=>setValue(e.target.value)}/></label><button type="button" disabled={busy||value.trim().length<2||value.trim()===league.name} onClick={()=>void run('iceRename',{name:value.trim()})}>Save league name</button></details>
    {error&&<p role="alert">{error}</p>}
    <button className={s.submit} disabled={busy||format!==league.format&&!!league.currentWeekPickCount&&formatTiming==='now'&&!confirmReset}>{busy?'Saving…':'Save rules'}</button>
   </form>}
-  {inviteOpen&&<div role="dialog" aria-modal="true" aria-label="Invite friends" className={s.setup}>
+  {tab==='Leagues'&&inviteOpen&&<div role="dialog" aria-modal="true" aria-label="Invite friends" className={s.setup}>
    <div className={s.setupTop}><h2>Invite friends</h2><button onClick={()=>setInviteOpen(false)}>Close</button></div>
    <p>Share this code with friends. They can enter it under NHL → Leagues → Join with code.</p>
    <strong style={{fontSize:'2rem',letterSpacing:'.22em'}}>{league.code}</strong>
    <div className={s.actions}><button onClick={()=>{void navigator.clipboard.writeText(league.code).then(()=>setNotice('Invite code copied.')).catch(()=>setError('Could not copy the code.'))}}>Copy code</button>
    <button onClick={()=>{const message=`Join ${league.name} in Pickem HQ NHL Pick’em. Open the app, choose NHL, then Join with code: ${league.code}`;if(navigator.share)void navigator.share({title:league.name,text:message}).catch(()=>{});else void navigator.clipboard.writeText(message).then(()=>setNotice('Invite message copied.')).catch(()=>setError('Could not copy the invite.'))}}>Share invite</button></div>
   </div>}
+  {tab==='Leagues'&&<>
+  <section className={s.iceHomeSummary}><div><span>This week</span><strong>{iceFormat(league.format).label}</strong></div><div><span>Your picks</span><strong>{Object.values(league.pickDates??{}).filter(date=>date&&iceWeekKey(date)===iceWeekKey(hockeyDate())).length}{league.format==='weekly-five'?'/5':''}</strong></div><button onClick={()=>go('Picks')}>Make picks <ChevronRight aria-hidden/></button></section>
+  {league.owner&&!!league.requests?.length&&<section className={s.iceRequests}><h3>{league.requests.length} {league.requests.length===1?'join request':'join requests'}</h3><p>Activate players after you receive their payment.</p>{league.requests.map(request=><div key={request.userId}><span>{request.name}</span><button disabled={busy} onClick={()=>run('iceApprove',{memberId:request.userId})}>Mark paid · Activate</button></div>)}</section>}
+  {league.pending&&<p className={s.icePending}>Awaiting commissioner approval after payment. Picks are locked until your entry is activated.</p>}
   {!!league.entryFee&&<div className={s.icePayment}><span>Buy-in <strong>${league.entryFee}</strong> per player</span>{league.venmoLink&&<a href={league.venmoLink} target="_blank" rel="noreferrer">Pay with Venmo ↗</a>}</div>}
-  <details className={s.iceLeagueDetails}><summary>League details and payment</summary>
+  <details className={s.iceLeagueDetails}><summary>League details</summary>
    <p>{iceFormat(league.format).rule}</p>
    <p>{league.points??1} {(league.points??1)===1?'point':'points'} per win · {league.closed?'Registration closed':league.limit?league.limit+' players max':'Unlimited players'}</p>
    {!!league.entryFee&&<p>Buy-in: ${league.entryFee} per player · Pay the commissioner directly.</p>}
    {!!league.venmoLink&&!league.entryFee&&<a className={s.iceVenmo} href={league.venmoLink} target="_blank" rel="noreferrer">Open Venmo ↗</a>}
    {!!league.zelleContact&&<p>Zelle: {league.zelleContact}</p>}
   </details>
-  {league.nextFormat&&<p className={s.iceFormatNotice}>Next Monday: {iceFormat(league.nextFormat.format).label}. This week keeps {iceFormat(league.format).label}.</p>}
-  {tab==='Picks'&&!league.pending&&<section className={s.iceWeekCard} aria-label="This week in your league">
-   <div><small>THIS WEEK</small><h3>{iceFormat(league.format).label}</h3><p>{iceFormat(league.format).rule}</p></div>
-   <div className={s.iceWeekStats}><div><strong>{Object.values(league.pickDates??{}).filter(date=>date&&iceWeekKey(date)===iceWeekKey(hockeyDate())).length}{league.format==='weekly-five'?'/5':''}</strong><span>{league.format==='weekly-five'?'picks made':'picks saved'}</span></div><button onClick={()=>go('Ranks')}>#{Math.max(1,league.ranks.findIndex(player=>player.me)+1)} of {league.ranks.length} · Standings <ChevronRight aria-hidden/></button></div>
-  </section>}
-  {isNativeApp&&tab==='Picks'&&!league.pending&&<div className={s.iceReminderRow}><span>Pick reminders <small>24h · 12h · 1h before the first puck drop</small></span><button type="button" aria-pressed={remindersOn} onClick={()=>void toggleReminders()}>{remindersOn?'On':'Enable'}</button>{reminderMessage&&<p role="status">{reminderMessage}</p>}</div>}
-  {league.pending&&<p>Your request is pending. The commissioner will activate your entry after payment.</p>}
-  {league.owner&&!!league.requests?.length&&<section className={s.match}><h3>Join requests</h3>{league.requests.map(request=><div key={request.userId}><span>{request.name}</span> <button disabled={busy} onClick={()=>run('iceApprove',{memberId:request.userId})}>Mark paid and activate</button></div>)}</section>}
+  {league.nextFormat&&<p className={s.iceFormatNotice}>Starting next Monday: {iceFormat(league.nextFormat.format).label}</p>}
+  {isNativeApp&&!league.pending&&<div className={s.iceReminderRow}><span>League pick reminders <small>24h · 12h · 1h before puck drop</small></span><button type="button" aria-pressed={remindersOn} onClick={()=>void toggleReminders()}>{remindersOn?'On':'Enable'}</button>{reminderMessage&&<p role="status">{reminderMessage}</p>}</div>}
   {league.owner&&<details className={s.iceLeagueDetails}><summary>Delete league</summary><p>Remove this league from everyone’s app. Type its name to confirm.</p><input aria-label="League name to delete" value={deleteName} onChange={event=>setDeleteName(event.target.value)} placeholder={league.name}/><button type="button" className={s.iceDelete} disabled={busy||deleteName!==league.name} onClick={()=>void run('iceArchive',{confirmation:deleteName})}>Delete league</button></details>}
+  </>}
   {tab==='Ranks'?<>
    {league.delayed&&<p>Some results are still updating.</p>}
    <Standings ranks={league.ranks} points={league.points??1}/>
-  </>:league.pending?<p>Picks open when your commissioner activates your entry.</p>:<HockeyBoard preview={preview} format={league.format} saved={league.picks} pickDates={league.pickDates} pickDetails={league.pickDetails} busy={busy} save={(date,gameId,team)=>preview?(setSample(old=>{const next={...old};if(team)next[gameId]=team;else delete next[gameId];return next}),true):run(team?'icePick':'iceUnpick',{date,gameId,team})}/>}
+  </>:tab==='Leagues'?<button className={s.iceHomeRank} onClick={()=>go('Ranks')}>View standings <ChevronRight aria-hidden/></button>:league.pending?<p>Picks open when your commissioner activates your entry.</p>:<HockeyBoard preview={preview} format={league.format} saved={league.picks} pickDates={league.pickDates} pickDetails={league.pickDetails} busy={busy} save={(date,gameId,team)=>preview?(setSample(old=>{const next={...old};if(team)next[gameId]=team;else delete next[gameId];return next}),true):run(team?'icePick':'iceUnpick',{date,gameId,team})}/>}
  </>}
  </>
 }
