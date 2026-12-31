@@ -4,14 +4,15 @@ import {useEffect,useState} from 'react';
 import {apiUrl} from '@/lib/apiUrl';
 import {hockeyDate} from '@/lib/hq/nhl.mjs';
 import type {scoreboard} from '@/lib/hq/nhl.mjs';
-import {iceFormat,iceWeekKey} from '@/lib/hq/iceFormat.mjs';
+import {iceFormat,iceWeekKey,iceWeekOffsets} from '@/lib/hq/iceFormat.mjs';
 import styles from './SportHome.module.css';
 
 type Board=Awaited<ReturnType<typeof scoreboard>>;
 type GameLines={awayLine:string|null;homeLine:string|null;total:string|null;awayMoneyline:string|null;homeMoneyline:string|null;book:string;updatedAt:string|null};
+type PickDetail={away?:{code:string;name:string;logo:string};home?:{code:string;name:string;logo:string};venue?:string;date:string;start?:number|null;winner?:string|null};
 const time=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});
 
-export default function HockeyBoard({saved,pickDates,save,busy,readOnly,preview,format='every-game'}:{saved?:Record<number,string>;pickDates?:Record<number,string>;save?:(date:string,id:number,team:string|null)=>Promise<boolean|string>|boolean;busy?:boolean;readOnly?:boolean;preview?:boolean;format?:string}={}){
+export default function HockeyBoard({saved,pickDates,pickDetails,save,busy,readOnly,preview,format='every-game'}:{saved?:Record<number,string>;pickDates?:Record<number,string>;pickDetails?:Record<number,PickDetail>;save?:(date:string,id:number,team:string|null)=>Promise<boolean|string>|boolean;busy?:boolean;readOnly?:boolean;preview?:boolean;format?:string}={}){
   const [favorite,setFavorite]=useState('');
   useEffect(()=>{setFavorite(localStorage.getItem('hq.ice.team')||'')},[]);
   const [filter,setFilter]=useState('All');
@@ -23,13 +24,18 @@ export default function HockeyBoard({saved,pickDates,save,busy,readOnly,preview,
   const [saving,setSaving]=useState<{id:number;team:string|null}|null>(null);
   const [pickNotice,setPickNotice]=useState('');
   const [trayOpen,setTrayOpen]=useState(false);
+  const [trayGames,setTrayGames]=useState<Record<number,Board['games'][number]>>({});
+  const [trayLines,setTrayLines]=useState<Record<number,GameLines>>({});
   const picks=saved??practice;
   const [retry,setRetry]=useState(0);
   const [now,setNow]=useState(Date.now);
+  const today=hockeyDate();
+  const offsets=iceWeekOffsets(today);
+  const weekStart=hockeyDate(offsets[0]);
+  const weekEnd=hockeyDate(offsets[6]);
   useEffect(()=>{
     if(format==='saturday'&&!readOnly){
-      const offset=Array.from({length:8},(_,i)=>i).find(i=>new Date(hockeyDate(i)+'T12:00:00Z').getUTCDay()===6);
-      if(offset!==undefined)setDay(offset);
+      setDay(iceWeekOffsets(hockeyDate())[5]);
     }
   },[format,readOnly]);
   useEffect(()=>{
@@ -62,9 +68,31 @@ export default function HockeyBoard({saved,pickDates,save,busy,readOnly,preview,
       .then(res=>res.ok?res.json():null).then(data=>{if(!controller.signal.aborted)setLines(data?.games??{})}).catch(()=>{});
     return ()=>controller.abort();
   },[day]);
+  useEffect(()=>{
+    if(!trayOpen)return;
+    const controller=new AbortController();
+    const missing=Array.from(new Set(Object.keys(picks).map(id=>pickDates?.[Number(id)]).filter((date):date is string=>!!date&&iceWeekKey(date)===iceWeekKey(today)))).filter(date=>Object.entries(picks).some(([id])=>pickDates?.[Number(id)]===date&&!pickDetails?.[Number(id)]?.away));
+    void Promise.allSettled(missing.map(async date=>{
+      const offset=Math.round((Date.parse(date)-Date.parse(today))/86400000);
+      const res=await fetch(apiUrl('/api/nhl?day='+offset),{signal:controller.signal});
+      if(!res.ok)return;
+      const data:Board=await res.json();
+      if(!controller.signal.aborted)setTrayGames(old=>({...old,...Object.fromEntries(data.games.map(game=>[game.id,game]))}));
+    }));
+    const futureDates=Array.from(new Set(Object.keys(picks).map(id=>pickDates?.[Number(id)]).filter((date):date is string=>!!date&&date>=today&&iceWeekKey(date)===iceWeekKey(today))));
+    void Promise.allSettled(futureDates.map(async date=>{
+      const offset=Math.round((Date.parse(date)-Date.parse(today))/86400000);
+      const res=await fetch(apiUrl('/api/nhl/odds?day='+offset),{signal:controller.signal});
+      if(!res.ok)return;
+      const data=await res.json();
+      if(!controller.signal.aborted)setTrayLines(old=>({...old,...data.games}));
+    }));
+    return ()=>controller.abort();
+  },[trayOpen,pickDates,pickDetails,picks,today]);
   const visible=board?.games.filter(g=>!readOnly||filter==='All'||g.status.startsWith(filter))??[];
   const selectedDate=board?.date??hockeyDate(day);
-  const week=iceWeekKey(selectedDate);
+  const week=iceWeekKey(today);
+  const weeklyPicks=Object.entries(picks).filter(([id])=>preview||pickDates?.[Number(id)]&&iceWeekKey(pickDates[Number(id)])===week);
   const usedThisWeek=Object.values(pickDates??{}).filter(date=>date&&iceWeekKey(date)===week).length;
   const pickedToday=Object.values(pickDates??{}).some(date=>date===selectedDate);
   const dayPickId=Object.keys(pickDates??{}).find(id=>pickDates?.[Number(id)]===selectedDate);
@@ -84,11 +112,12 @@ export default function HockeyBoard({saved,pickDates,save,busy,readOnly,preview,
     finally{setSaving(null)}
   }
   return <>
+    {!readOnly&&<div className={styles.iceWeekHeading}><strong>This week</strong><span>{new Date(weekStart+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}–{new Date(weekEnd+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})} · ET</span></div>}
     {format!=='saturday'||readOnly?<div className={`${styles.tabs} ${styles.dayTabs}`} role="group" aria-label="Game day">
-      {(readOnly?Array.from({length:9},(_,i)=>i-1):Array.from({length:8},(_,i)=>i)).map(i=>
+      {(readOnly?Array.from({length:9},(_,i)=>i-1):offsets).map(i=>
         <button key={i} aria-pressed={day===i} onClick={()=>{
           if(day!==i){setBoard(undefined);setFailed(false);setPickNotice('');setDay(i)}
-        }}>{i===-1?'Yesterday':i===0?'Today':i===1?'Tomorrow':new Date(hockeyDate(i)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',day:'numeric',timeZone:'UTC'})}</button>)}
+        }}>{readOnly?(i===-1?'Yesterday':i===0?'Today':i===1?'Tomorrow':new Date(hockeyDate(i)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',day:'numeric',timeZone:'UTC'})):new Date(hockeyDate(i)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',day:'numeric',timeZone:'UTC'})}</button>)}
     </div>:null}
     {readOnly&&<div className={styles.filters}>{['All','Live','Final'].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div>}
     <div className={styles.iceBoardSummary}><strong>{summary}</strong>{!readOnly&&<span>{iceFormat(format).rule}</span>}</div>
@@ -101,7 +130,7 @@ export default function HockeyBoard({saved,pickDates,save,busy,readOnly,preview,
       {!board.games.length&&<p>No games scheduled.</p>}
       {!!board.games.length&&!visible.length&&<p>No {filter.toLowerCase()} games for this day.</p>}
       {visible.map(g=>{
-        const open=g.status==='Scheduled'&&now<g.start&&!failed&&(readOnly||format!=='saturday'||new Date(board.date+'T12:00:00Z').getUTCDay()===6);
+        const open=g.status==='Scheduled'&&now<g.start&&!failed&&board.date>=today&&(readOnly||format!=='saturday'||new Date(board.date+'T12:00:00Z').getUTCDay()===6);
         const label=g.status==='Scheduled'?(now>=g.start?'Awaiting update':time.format(g.start)):g.status;
         const odds=lines[g.id];
         const selected=saving?.id===g.id?saving.team:picks[g.id];
@@ -128,9 +157,20 @@ export default function HockeyBoard({saved,pickDates,save,busy,readOnly,preview,
       })}
       {!readOnly&&preview&&<p>Practice picks reset on exit.</p>}
     </>}
-    {!readOnly&&Object.keys(picks).length>0&&<>
-      <button type="button" className={styles.floatingPicks} onClick={event=>{event.stopPropagation();setTrayOpen(true)}} aria-label={`View your ${Object.keys(picks).length} picks`}>{Object.keys(picks).length} {Object.keys(picks).length===1?'pick':'picks'} <span>↑</span></button>
-      {trayOpen&&<div className={styles.picksOverlay} role="presentation" onClick={event=>{if(event.target===event.currentTarget)setTrayOpen(false)}}><section className={styles.picksSheet} role="dialog" aria-modal="true" aria-label="Your NHL picks"><div className={styles.picksSheetTop}><h2>Your picks</h2><button onClick={()=>setTrayOpen(false)}>Close</button></div><p>{iceFormat(format).label} · {Object.keys(picks).length} selected</p><div className={styles.picksSheetList}>{Object.entries(picks).sort((a,b)=>(pickDates?.[Number(a[0])]||'').localeCompare(pickDates?.[Number(b[0])]||'')).map(([id,team])=><div key={id}><strong>{team}</strong><span>{pickDates?.[Number(id)]||'Practice pick'}</span></div>)}</div></section></div>}
+    {!readOnly&&weeklyPicks.length>0&&<>
+      <button type="button" className={styles.floatingPicks} onPointerDown={event=>{event.stopPropagation();setTrayOpen(true)}} onClick={event=>{event.stopPropagation();setTrayOpen(true)}} aria-label={`View your ${weeklyPicks.length} picks`}>{weeklyPicks.length} {weeklyPicks.length===1?'pick':'picks'} this week <span>↑</span></button>
+      {trayOpen&&<div className={styles.picksOverlay} role="presentation" onPointerDown={event=>{if(event.target===event.currentTarget)setTrayOpen(false)}}><section className={styles.picksSheet} role="dialog" aria-modal="true" aria-label="Your NHL picks"><div className={styles.picksSheetTop}><h2>This week’s picks</h2><button onClick={()=>setTrayOpen(false)}>Close</button></div><p>{iceFormat(format).label} · {weeklyPicks.length} selected</p>{pickNotice&&<p role="status" className={styles.iceTrayNotice}>{pickNotice}</p>}<div className={styles.picksSheetList}>{weeklyPicks.sort((a,b)=>(pickDates?.[Number(a[0])]||'').localeCompare(pickDates?.[Number(b[0])]||'')).map(([id,team])=>{
+        const number=Number(id),detail=pickDetails?.[number];
+        const game=board?.games.find(g=>g.id===number&&(preview||board.date===(detail?.date||pickDates?.[number])))??trayGames[number];
+        const date=detail?.date||pickDates?.[number]||board?.date||today;
+        const start=game?.start||detail?.start||null;
+        const away=game?.away||detail?.away,home=game?.home||detail?.home;
+        const chosen=team===away?.code?away:team===home?.code?home:null;
+        const locked=!start||start<=now||!!detail?.winner||!!game&&game.status!=='Scheduled'||date<today;
+        const line=trayLines[number]||lines[number];
+        const status=detail?.winner?detail.winner===team?'Won':'Lost':game?.status&&game.status!=='Scheduled'?game.status:locked?'Locked':'Open until puck drop';
+        return <article key={id} className={styles.iceTrayPick}><div className={styles.iceTrayPickTop}><strong>{away&&home?`${away.code} @ ${home.code}`:team}</strong><span>{status}</span></div><div className={styles.iceTrayPickTeam}>{chosen?.logo&&<img src={chosen.logo} alt=""/>}<div><b>{chosen?.name||team}</b><small>Your pick · {date}{start?' · '+time.format(start)+' ET':''}</small></div></div>{(game?.venue||detail?.venue)&&<small>{game?.venue||detail?.venue}</small>}{line&&<small>Line: {away?.code} {line.awayLine??'—'} · {home?.code} {line.homeLine??'—'} · O/U {line.total??'—'}</small>}<button type="button" disabled={locked||busy||!!saving} onClick={()=>void choose(date,number,null)}>{locked?'Pick locked':'Remove pick'}</button></article>
+      })}</div></section></div>}
     </>}
   </>
 }

@@ -10,7 +10,7 @@ import {ICE_FORMATS,iceFormat} from '@/lib/hq/iceFormat.mjs';
 import s from './SportHome.module.css';
 
 type Summary={id:string;name:string;count:number};
-type League={owner?:boolean;points?:number;limit?:number;closed?:boolean;locked?:boolean;pending?:boolean;requests?:{userId:string;name:string}[];format?:string;entryFee?:string;venmoLink?:string;zelleContact?:string;id:string;name:string;code:string;picks:Record<number,string>;pickDates?:Record<number,string>;delayed?:boolean;ranks:{name:string;points:number;played:number;me:boolean}[]};
+type League={owner?:boolean;points?:number;limit?:number;closed?:boolean;locked?:boolean;pending?:boolean;requests?:{userId:string;name:string}[];format?:string;entryFee?:string;venmoLink?:string;zelleContact?:string;id:string;name:string;code:string;picks:Record<number,string>;pickDates?:Record<number,string>;pickDetails?:Record<number,{away?:{code:string;name:string;logo:string};home?:{code:string;name:string;logo:string};venue?:string;date:string;start?:number|null;winner?:string|null}>;delayed?:boolean;ranks:{name:string;points:number;played:number;me:boolean}[]};
 export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:string;go:(tab:string)=>void}){
  const {session}=useAccount();
  const [sample,setSample]=useState<Record<number,string>>({});
@@ -200,7 +200,7 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
   {tab==='Ranks'?<>
    {league.delayed&&<p>Some results are still updating.</p>}
    <Standings ranks={league.ranks} points={league.points??1}/>
-  </>:league.pending?<p>Picks open when your commissioner activates your entry.</p>:<HockeyBoard preview={preview} format={league.format} saved={league.picks} pickDates={league.pickDates} busy={busy} save={(date,gameId,team)=>preview?(setSample(old=>{const next={...old};if(team)next[gameId]=team;else delete next[gameId];return next}),true):run(team?'icePick':'iceUnpick',{date,gameId,team})}/>}
+  </>:league.pending?<p>Picks open when your commissioner activates your entry.</p>:<HockeyBoard preview={preview} format={league.format} saved={league.picks} pickDates={league.pickDates} pickDetails={league.pickDetails} busy={busy} save={(date,gameId,team)=>preview?(setSample(old=>{const next={...old};if(team)next[gameId]=team;else delete next[gameId];return next}),true):run(team?'icePick':'iceUnpick',{date,gameId,team})}/>}
  </>}
  </>
 }

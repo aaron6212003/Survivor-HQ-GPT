@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {scoreboard,hockeyDate} from '../lib/hq/nhl.mjs';
 import {linesForGame} from '../lib/hq/nhlOdds.mjs';
+import {iceWeekOffsets} from '../lib/hq/iceFormat.mjs';
+
+test('NHL pick navigation stays within the current Monday–Sunday week',()=>{
+ assert.deepEqual(iceWeekOffsets('2026-12-30'),[-2,-1,0,1,2,3,4]);
+ assert.deepEqual(iceWeekOffsets('2027-01-03'),[-6,-5,-4,-3,-2,-1,0]);
+ assert.deepEqual(iceWeekOffsets('2027-01-04'),[0,1,2,3,4,5,6]);
+});
 
 test('NHL odds match the right game and keep one sportsbook together',()=>{
  const game={start:Date.parse('2026-12-31T19:00:00Z'),away:{name:'Penguins'},home:{name:'Senators'}};
@@ -113,7 +120,7 @@ test('paid NHL join stays pending until commissioner activates the player',async
 
 test('an NHL league pick saves through the action and returns its date for format limits',async t=>{
  const {iceAction}=await import('../lib/hq/ice.mjs');
- const date=hockeyDate(1);
+ const date=hockeyDate();
  const start=new Date(Date.now()+36*60*60_000).toISOString();
  const state={sport:'nhl',format:'weekly-five',id:'ice',name:'Ice Club',code:'ABCDEF',ownerId:'owner',members:[{userId:'owner',name:'Owner'}],games:{}};
  const db={from(){return {select(){return this},eq(){return this},update(){return this},maybeSingle(){return {data:{id:'ice',revision:1,state}}}}}};
@@ -122,6 +129,10 @@ test('an NHL league pick saves through the action and returns its date for forma
  assert.equal(saved.picks[123],'PIT');
  assert.equal(saved.pickDates[123],date);
  assert.equal(state.games[123].choices.owner,'PIT');
+ assert.equal(saved.pickDetails[123].away.code,'PIT');
+ assert.equal(saved.pickDetails[123].home.code,'OTT');
+ const nextWeek=new Date(Date.parse(hockeyDate())+7*86400000).toISOString().slice(0,10);
+ await assert.rejects(iceAction(db,{id:'owner'},null,{action:'icePick',leagueId:'ice',date:nextWeek,gameId:123,team:'PIT'}),/this week/);
  const cleared=await iceAction(db,{id:'owner'},null,{action:'iceUnpick',leagueId:'ice',date,gameId:123});
  assert.deepEqual(cleared.picks,{});
  assert.deepEqual(cleared.pickDates,{});

@@ -192,3 +192,15 @@
 .home .picksSheetTop button{padding:6px 10px;background:transparent;color:var(--accent);font-size:13px}
 .picksSheetList{display:grid;gap:8px;margin-top:15px}
 .picksSheetList div{display:flex;justify-content:space-between;gap:12px;padding:11px 12px;border-radius:10px;background:var(--base);font-size:13px}
+.iceWeekHeading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 6px;font-size:13px}
+.iceWeekHeading span{color:#a9becd;font-size:12px}
+.home .iceTrayNotice{margin:8px 0;color:var(--accent);font-size:12px}
+.iceTrayPick{padding:13px;border:1px solid #ffffff28;border-radius:12px;background:var(--base)}
+.iceTrayPickTop{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.iceTrayPickTop span{color:var(--accent);font-size:11px}
+.picksSheetList .iceTrayPickTeam{display:flex;justify-content:flex-start;align-items:center;gap:10px;padding:10px 0 4px;background:transparent}
+.iceTrayPickTeam img{width:32px;height:32px;object-fit:contain}
+.iceTrayPickTeam b{display:block;font-size:14px}
+.iceTrayPickTeam small,.iceTrayPick>small{display:block;color:#adc2d1;font-size:11px;letter-spacing:0;text-transform:none}
+.home .iceTrayPick>button{margin-top:10px;padding:8px 10px;min-height:36px;border:1px solid var(--accent);border-radius:8px;background:transparent;color:var(--accent);font-size:12px;font-weight:700}
+.home .iceTrayPick>button:disabled{border-color:#ffffff28;color:#8fa5b6}
