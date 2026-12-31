@@ -136,8 +136,10 @@
 .home .lines p{grid-column:1/-1;margin:0;color:#91aabb;font-size:10px}
 .iceLeagueHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}
 .iceLeagueHeader>div{min-width:0}
+.iceLeagueHeader .iceHeaderActions{display:flex;flex:none;gap:6px}
 .iceLeagueHeader h2{font-size:1.3rem;margin:4px 0;line-height:1.15}
-.home .iceLeagueHeader button{flex:none;min-width:76px;min-height:42px;padding:8px 12px;border:1px solid var(--edge);background:var(--panel);border-radius:12px}
+.home .iceLeagueHeader button{flex:none;min-width:65px;min-height:42px;padding:8px 10px;border:1px solid var(--edge);background:var(--panel);border-radius:12px;font-size:13px}
+.home .iceLeagueHeader button[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
 .iceLeagueDetails{margin:8px 0 12px;padding:10px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
 .iceLeagueDetails summary{cursor:pointer;font-size:13px;color:var(--soft);font-weight:700}
 .iceLeagueDetails p{margin:8px 0 0;font-size:13px}

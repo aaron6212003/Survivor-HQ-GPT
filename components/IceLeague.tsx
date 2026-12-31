@@ -169,8 +169,24 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
  </>:<>
   <div className={s.iceLeagueHeader}>
    <div><small>NHL Pick’em · {iceFormat(league.format).label}</small><h2>{league.name}</h2></div>
-   {!preview&&<button onClick={()=>setInviteOpen(true)}>Invite</button>}
+   {!preview&&<div className={s.iceHeaderActions}>
+    {league.owner&&<button aria-expanded={form==='manage'} onClick={()=>{
+     setForm(form==='manage'?'':'manage');setInviteOpen(false);setValue(league.name);setPoints(league.points??1);
+     setLimit(league.limit??0);setClosed(!!league.closed);setFormat(league.nextFormat?.format??league.format??'every-game');setEntryFee(league.entryFee??'');setVenmoLink(league.venmoLink??'');setZelleContact(league.zelleContact??'');setError('');setNotice('');
+    }}>Rules</button>}
+    <button onClick={()=>{setInviteOpen(true);setForm('')}}>Invite</button>
+   </div>}
   </div>
+  {league.owner&&form==='manage'&&<form className={s.setup} onSubmit={e=>{
+   e.preventDefault();void run('iceSettings',{name:value,points,limit,closed,format,entryFee,venmoLink,zelleContact})
+  }}>
+   <div className={s.setupTop}><h2>League rules</h2><button type="button" onClick={()=>setForm('')}>Close</button></div>
+   <p>Choose how your league makes picks. Changes to the format may begin next Monday if this week already has picks.</p>
+   {rules(league.locked)}
+   <label>League name<input required minLength={2} maxLength={40} value={value} onChange={e=>setValue(e.target.value)}/></label>
+   {error&&<p role="alert">{error}</p>}
+   <button className={s.submit} disabled={busy}>{busy?'Saving…':'Save rules'}</button>
+  </form>}
   {inviteOpen&&<div role="dialog" aria-modal="true" aria-label="Invite friends" className={s.setup}>
    <div className={s.setupTop}><h2>Invite friends</h2><button onClick={()=>setInviteOpen(false)}>Close</button></div>
    <p>Share this code with friends. They can enter it under NHL → Leagues → Join with code.</p>
@@ -192,18 +208,6 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
   </section>}
   {league.pending&&<p>Your request is pending. The commissioner will activate your entry after payment.</p>}
   {league.owner&&!!league.requests?.length&&<section className={s.match}><h3>Join requests</h3>{league.requests.map(request=><div key={request.userId}><span>{request.name}</span> <button disabled={busy} onClick={()=>run('iceApprove',{memberId:request.userId})}>Mark paid and activate</button></div>)}</section>}
-  {league.owner&&<button disabled={busy} className={s.iceSettingsButton} onClick={()=>{
-   setForm(form==='manage'?'':'manage');setValue(league.name);setPoints(league.points??1);
-   setLimit(league.limit??0);setClosed(!!league.closed);setFormat(league.nextFormat?.format??league.format??'every-game');setEntryFee(league.entryFee??'');setVenmoLink(league.venmoLink??'');setZelleContact(league.zelleContact??'');setError('');setNotice('');
-  }}>League settings</button>}
-  {league.owner&&form==='manage'&&<form className={s.match} onSubmit={e=>{
-   e.preventDefault();void run('iceSettings',{name:value,points,limit,closed,format,entryFee,venmoLink,zelleContact})
-  }}>
-   <label>League name<input required minLength={2} maxLength={40} value={value} onChange={e=>setValue(e.target.value)}/></label>
-   {rules(league.locked)}
-   {error&&<p role="alert">{error}</p>}
-   <button disabled={busy}>Save settings</button>
-  </form>}
   {tab==='Ranks'?<>
    {league.delayed&&<p>Some results are still updating.</p>}
    <Standings ranks={league.ranks} points={league.points??1}/>
