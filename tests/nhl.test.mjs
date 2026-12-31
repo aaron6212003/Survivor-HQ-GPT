@@ -19,11 +19,17 @@ test('a commissioner can change format now or schedule it after current picks',a
  assert.equal(immediate.format,'saturday');
  assert.equal(immediate.nextFormat,null);
  state.games[10]={date:today,choices:{owner:'PIT'}};
- const deferred=await iceAction(db,{id:'owner'},null,{...edit,format:'daily'});
+ const deferred=await iceAction(db,{id:'owner'},null,{...edit,format:'daily',formatTiming:'next'});
  assert.equal(deferred.format,'saturday');
  assert.deepEqual(deferred.nextFormat,{format:'daily',effectiveWeek:nextIceWeekKey(today)});
  assert.equal(activeFormat(state,nextIceWeekKey(today)),'daily');
  assert.equal(state.games[10].choices.owner,'PIT');
+ await assert.rejects(iceAction(db,{id:'owner'},null,{...edit,format:'daily'}),/Confirm clearing/);
+ const changed=await iceAction(db,{id:'owner'},null,{...edit,format:'daily',confirmReset:true});
+ assert.equal(changed.format,'daily');
+ assert.equal(changed.nextFormat,null);
+ assert.equal(changed.currentWeekPickCount,0);
+ assert.equal(state.games[10],undefined);
 });
 
 test('NHL odds match the right game and keep one sportsbook together',()=>{

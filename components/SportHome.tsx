@@ -36,7 +36,7 @@ export default function SportHome({leagues,week,warning,preview=false}:{preview?
       </div>
     </header>
     {ice&&!preview&&<div hidden={tab!=='More'}><IceAlerts/></div>}
-    {tab==='More'?<div>{['settings','login','matrix','teams','bingo','support'].map((url,i)=><Link className={styles.row} href={'/'+url} key={url}>{['Settings','Profile','NFL Matrix','NFL teams','Bingo','Support'][i]} <b>›</b></Link>)}</div>:ice?<IceLeague preview={preview} tab={tab} go={go}/>:<div>
+    {tab==='More'?<div>{(ice?[['settings','Settings'],['login','Profile'],['nhl-matrix','NHL Ice Matrix'],['support','Support']]:[['settings','Settings'],['login','Profile'],['matrix','NFL Matrix'],['teams','NFL teams'],['bingo','Bingo'],['support','Support']]).map(([url,label])=><Link className={styles.row} href={'/'+url} key={url}>{label} <b>›</b></Link>)}</div>:ice?<IceLeague preview={preview} tab={tab} go={go}/>:<div>
 
       {warning&&<p role="status">{warning}</p>}
       {preview&&<Link className={styles.league} href="/test-league"><small>Practice · NFL</small><h2>Play with friends</h2><p>Make picks and run a practice round.</p><ChevronRight aria-hidden/></Link>}

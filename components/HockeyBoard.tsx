@@ -120,7 +120,7 @@ export default function HockeyBoard({saved,pickDates,pickDetails,save,busy,readO
         }}>{readOnly?(i===-1?'Yesterday':i===0?'Today':i===1?'Tomorrow':new Date(hockeyDate(i)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',day:'numeric',timeZone:'UTC'})):new Date(hockeyDate(i)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',day:'numeric',timeZone:'UTC'})}</button>)}
     </div>:null}
     {readOnly&&<div className={styles.filters}>{['All','Live','Final'].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div>}
-    <div className={styles.iceBoardSummary}><strong>{summary}</strong>{!readOnly&&<span>{iceFormat(format).rule}</span>}</div>
+    <div className={styles.iceBoardSummary}><strong>{summary}</strong></div>
     {pickNotice&&<p role="status" className={styles.icePickNotice}>{pickNotice}</p>}
     {failed?<button role="button" onClick={()=>setRetry(n=>n+1)}>
       {board?'Scores may be outdated':'Scores unavailable'} · Retry
@@ -147,12 +147,7 @@ export default function HockeyBoard({saved,pickDates,pickDetails,save,busy,readO
               {readOnly&&team.score!==null&&<b>{team.score}</b>}
             </button>)}
           </div>
-          {odds&&<details className={styles.iceOdds}><summary><span>Game lines</span><b>{(odds.awayLine||odds.homeLine)?`${g.away.code} ${odds.awayLine??'—'} · ${g.home.code} ${odds.homeLine??'—'}`:''}{odds.total?` · O/U ${odds.total}`:''}</b></summary>
-            <p>Puck line: {g.away.code} {odds.awayLine??'—'} · {g.home.code} {odds.homeLine??'—'}</p>
-            <p>Goals total: O/U {odds.total??'—'}</p>
-            <p>Moneyline: {g.away.code} {odds.awayMoneyline??'—'} · {g.home.code} {odds.homeMoneyline??'—'}</p>
-            <small>{odds.book} · For reference only</small>
-          </details>}
+          {odds&&<div className={styles.iceLines} aria-label="Game lines"><div><small>PUCK LINE</small><strong>{g.away.code} {odds.awayLine??'—'} <span>·</span> {g.home.code} {odds.homeLine??'—'}</strong></div><div><small>MONEYLINE</small><strong>{g.away.code} {odds.awayMoneyline??'—'} <span>·</span> {g.home.code} {odds.homeMoneyline??'—'}</strong></div>{odds.total&&<p>Goals O/U {odds.total} · {odds.book} · For reference</p>}</div>}
         </article>
       })}
       {!readOnly&&preview&&<p>Practice picks reset on exit.</p>}
