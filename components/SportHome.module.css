@@ -7,6 +7,9 @@
 .home p{font-size:.9rem;color:#c3cfd7}
 .tabs,.game{display:flex;align-items:center;gap:.4rem;margin:.8rem 0}
 .tabs{background:var(--panel);padding:4px;border-radius:28px}
+.dayTabs{overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
+.dayTabs::-webkit-scrollbar{display:none}
+.home .dayTabs button{flex:0 0 auto;min-width:80px;padding-inline:10px;scroll-snap-align:center;white-space:nowrap}
 .tabs a,.home button{flex:1;min-height:46px;text-align:center;border-radius:24px;background:var(--panel);padding:12px 3px;font-weight:650;font-size:.94rem}
 .home button[aria-pressed=true],.tabs a:first-child{background:var(--accent);color:var(--base)}
 .game:before{content:'@';order:1}
@@ -119,3 +122,15 @@
 .home .setup p {font-size:14px;color:var(--soft);margin:0 0 14px}
 .home .setup [role=alert] {color:#fecaca}
 .home .setup .submit {width:100%;background:var(--ink);color:var(--pitch);min-height:52px;margin-top:12px;font-size:16px}
+.matchTop{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#bfd2e0;font-size:12px}
+.matchTop span{text-align:right;overflow-wrap:anywhere}
+.home .match .game button{min-height:96px}
+.club{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0}
+.match .club img{width:32px;height:32px;object-fit:contain;flex:none;margin:0}
+.club span{min-width:0}
+.club em{font-size:11px;line-height:1.3}
+.lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #ffffff20}
+.lines div{min-width:0;border-radius:10px;background:#ffffff0a;padding:8px}
+.lines small{display:block;color:#a9c0d0;font-size:10px;letter-spacing:.04em}
+.lines span{display:block;margin-top:3px;font-size:12px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.home .lines p{grid-column:1/-1;margin:0;color:#91aabb;font-size:10px}

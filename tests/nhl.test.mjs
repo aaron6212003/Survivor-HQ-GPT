@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {scoreboard,hockeyDate} from '../lib/hq/nhl.mjs';
+import {linesForGame} from '../lib/hq/nhlOdds.mjs';
+
+test('NHL odds match the right game and keep one sportsbook together',()=>{
+ const game={start:Date.parse('2026-12-31T19:00:00Z'),away:{name:'Penguins'},home:{name:'Senators'}};
+ const event={commence_time:'2026-12-31T19:00:00Z',away_team:'Pittsburgh Penguins',home_team:'Ottawa Senators',bookmakers:[
+  {title:'Sample Book',markets:[
+   {key:'spreads',outcomes:[{name:'Pittsburgh Penguins',point:+1.5},{name:'Ottawa Senators',point:-1.5}]},
+   {key:'totals',outcomes:[{name:'Over',point:6.5},{name:'Under',point:6.5}]},
+   {key:'h2h',outcomes:[{name:'Pittsburgh Penguins',price:+130},{name:'Ottawa Senators',price:-150}]}
+  ]}
+ ]};
+ assert.deepEqual(linesForGame(game,[event]),{awayLine:'+1.5',homeLine:'-1.5',total:'6.5',awayMoneyline:'+130',homeMoneyline:'-150',book:'Sample Book',updatedAt:null});
+ assert.equal(linesForGame(game,[{...event,commence_time:'2027-01-02T19:00:00Z'}]),null);
+ assert.equal(linesForGame(game,[{...event,home_team:'Toronto Maple Leafs'}]),null);
+});
 
 test('Eastern hockey date stays on the previous day after midnight UTC',()=>{
   assert.equal(hockeyDate(0,new Date('2026-12-21T02:00Z')),'2026-12-20');
@@ -17,6 +32,7 @@ test('NHL feed distinguishes live, postponed, overtime and shootout games',async
   t.mock.method(globalThis,'fetch',async()=>Response.json({currentDate:date,games}));
   const result=await scoreboard(date);
   assert.equal(result.games[0].away.score,0);
+  assert.equal(result.games[0].away.logo,'https://assets.nhle.com/logos/nhl/svg/PIT_light.svg');
   assert.deepEqual(result.games.map(g=>g.status),['Live · P2 · 11:05','Postponed','Final / OT','Final / SO']);
   await assert.rejects(scoreboard('2026-12-21'));
 });
