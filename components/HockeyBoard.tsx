@@ -4,13 +4,14 @@ import {useEffect,useState} from 'react';
 import {apiUrl} from '@/lib/apiUrl';
 import {hockeyDate} from '@/lib/hq/nhl.mjs';
 import type {scoreboard} from '@/lib/hq/nhl.mjs';
+import {iceFormat,iceWeekKey} from '@/lib/hq/iceFormat.mjs';
 import styles from './SportHome.module.css';
 
 type Board=Awaited<ReturnType<typeof scoreboard>>;
 type GameLines={awayLine:string|null;homeLine:string|null;total:string|null;awayMoneyline:string|null;homeMoneyline:string|null;book:string;updatedAt:string|null};
 const time=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});
 
-export default function HockeyBoard({saved,save,busy,readOnly,preview,format='every-game'}:{saved?:Record<number,string>;save?:(date:string,id:number,team:string)=>void;busy?:boolean;readOnly?:boolean;preview?:boolean;format?:string}={}){
+export default function HockeyBoard({saved,pickDates,save,busy,readOnly,preview,format='every-game'}:{saved?:Record<number,string>;pickDates?:Record<number,string>;save?:(date:string,id:number,team:string)=>Promise<boolean|string>|boolean;busy?:boolean;readOnly?:boolean;preview?:boolean;format?:string}={}){
   const [favorite,setFavorite]=useState('');
   useEffect(()=>{setFavorite(localStorage.getItem('hq.ice.team')||'')},[]);
   const [filter,setFilter]=useState('All');
@@ -19,9 +20,17 @@ export default function HockeyBoard({saved,save,busy,readOnly,preview,format='ev
   const [lines,setLines]=useState<Record<number,GameLines>>({});
   const [failed,setFailed]=useState(false);
   const [practice,setPicks]=useState<Record<number,string>>({});
+  const [saving,setSaving]=useState<{id:number;team:string}|null>(null);
+  const [pickNotice,setPickNotice]=useState('');
   const picks=saved??practice;
   const [retry,setRetry]=useState(0);
   const [now,setNow]=useState(Date.now);
+  useEffect(()=>{
+    if(format==='saturday'&&!readOnly){
+      const offset=Array.from({length:8},(_,i)=>i).find(i=>new Date(hockeyDate(i)+'T12:00:00Z').getUTCDay()===6);
+      if(offset!==undefined)setDay(offset);
+    }
+  },[format,readOnly]);
   useEffect(()=>{
     const controller=new AbortController();
     let timer:ReturnType<typeof setTimeout>;
@@ -53,45 +62,73 @@ export default function HockeyBoard({saved,save,busy,readOnly,preview,format='ev
     return ()=>controller.abort();
   },[day]);
   const visible=board?.games.filter(g=>!readOnly||filter==='All'||g.status.startsWith(filter))??[];
+  const selectedDate=board?.date??hockeyDate(day);
+  const week=iceWeekKey(selectedDate);
+  const usedThisWeek=Object.values(pickDates??{}).filter(date=>date&&iceWeekKey(date)===week).length;
+  const pickedToday=Object.values(pickDates??{}).some(date=>date===selectedDate);
+  const dayPickId=Object.keys(pickDates??{}).find(id=>pickDates?.[Number(id)]===selectedDate);
+  const dayPick=board?.games.find(g=>String(g.id)===dayPickId);
+  const dayLocked=!!dayPick&&(dayPick.status!=='Scheduled'||now>=dayPick.start);
+  const summary=readOnly?'Live scores and results':format==='weekly-five'?`${usedThisWeek} of 5 picks used this week`:
+    format==='daily'?(pickedToday?'Today’s pick is saved':'Choose one game today'):
+    format==='saturday'?'Pick Saturday games':'Choose your winners';
+  async function choose(date:string,id:number,team:string){
+    if(saving||busy)return;
+    setPickNotice('Saving pick…');setSaving({id,team});
+    try{
+      if(!save){setPicks(old=>({...old,[id]:team}));setPickNotice('Pick saved');return}
+      const result=await save(date,id,team);
+      setPickNotice(result===true?'Pick saved':typeof result==='string'?result:'Could not save this pick. Try again.');
+    }catch(e){setPickNotice(e instanceof Error?e.message:'Could not save this pick. Try again.')}
+    finally{setSaving(null)}
+  }
   return <>
-    <div className={`${styles.tabs} ${styles.dayTabs}`} role="group" aria-label="Game day">
+    {format!=='saturday'||readOnly?<div className={`${styles.tabs} ${styles.dayTabs}`} role="group" aria-label="Game day">
       {(readOnly?Array.from({length:9},(_,i)=>i-1):Array.from({length:8},(_,i)=>i)).map(i=>
         <button key={i} aria-pressed={day===i} onClick={()=>{
-          if(day!==i){setBoard(undefined);setFailed(false);setDay(i)}
+          if(day!==i){setBoard(undefined);setFailed(false);setPickNotice('');setDay(i)}
         }}>{i===-1?'Yesterday':i===0?'Today':i===1?'Tomorrow':new Date(hockeyDate(i)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',day:'numeric',timeZone:'UTC'})}</button>)}
-    </div>
+    </div>:null}
     {readOnly&&<div className={styles.filters}>{['All','Live','Final'].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div>}
+    <div className={styles.iceBoardSummary}><strong>{summary}</strong>{!readOnly&&<span>{iceFormat(format).rule}</span>}</div>
+    {pickNotice&&<p role="status" className={styles.icePickNotice}>{pickNotice}</p>}
     {failed?<button role="button" onClick={()=>setRetry(n=>n+1)}>
       {board?'Scores may be outdated':'Scores unavailable'} · Retry
     </button>:!board?<AppLoader compact/>:null}
     {board&&<>
-      <small>{new Date(board.date+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})} · Eastern time</small>
-      {format==='saturday'&&new Date(board.date+'T12:00:00Z').getUTCDay()!==6&&!readOnly&&<p>This league picks Saturday games. Choose Saturday above.</p>}
+      <small>{new Date(board.date+'T12:00Z').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'UTC'})} · Eastern time</small>
       {!board.games.length&&<p>No games scheduled.</p>}
       {!!board.games.length&&!visible.length&&<p>No {filter.toLowerCase()} games for this day.</p>}
       {visible.map(g=>{
         const open=g.status==='Scheduled'&&now<g.start&&!failed&&(readOnly||format!=='saturday'||new Date(board.date+'T12:00:00Z').getUTCDay()===6);
         const label=g.status==='Scheduled'?(now>=g.start?'Awaiting update':time.format(g.start)):g.status;
         const odds=lines[g.id];
-        return <article key={g.id} className={styles.match}>
-          <div className={styles.matchTop}><strong>{label}{g.status==='Scheduled'?' ET':''}</strong>{g.venue&&<span>{g.venue}</span>}</div>
-          <div className={readOnly?styles.scores:styles.game}>
-          {[g.away,g.home].map((team,index)=>
-            <button key={team.code} aria-label={[(index?'Home':'Away'),team.name,team.score].join(' ')} disabled={!open||busy||readOnly} aria-pressed={picks[g.id]===team.code}
-              onClick={()=>{if(Date.now()<g.start)save?save(board.date,g.id,team.code):setPicks(old=>({...old,[g.id]:team.code}))}}>
-              <span className={styles.club}><img src={team.logo} alt="" loading="lazy"/><span>{favorite===team.code?'★ ':''}{team.code}<em>{team.name} · {index?'Home':'Away'}{team.record?' · '+team.record:''}</em></span></span>
-              <b>{picks[g.id]===team.code?'✓ ':''}{team.score??''}</b>
-            </button>)}
-        </div>
-        {odds&&<div className={styles.lines} aria-label="Game lines for reference">
-          {(odds.awayLine||odds.homeLine)&&<div><small>Puck line</small><span>{g.away.code} {odds.awayLine??'—'} · {g.home.code} {odds.homeLine??'—'}</span></div>}
-          {odds.total&&<div><small>Goals total</small><span>O/U {odds.total}</span></div>}
-          {(odds.awayMoneyline||odds.homeMoneyline)&&<div><small>Moneyline</small><span>{g.away.code} {odds.awayMoneyline??'—'} · {g.home.code} {odds.homeMoneyline??'—'}</span></div>}
-          <p>{odds.book} · Lines for reference</p>
-        </div>}
+        const selected=saving?.id===g.id?saving.team:picks[g.id];
+        const quotaFull=format==='weekly-five'&&usedThisWeek>=5&&!picks[g.id];
+        const dailyLocked=format==='daily'&&dayLocked&&String(g.id)!==dayPickId;
+        return <article key={g.id} className={styles.iceCard}>
+          <div className={styles.iceCardTop}><strong>{label}{g.status==='Scheduled'?' ET':''}</strong><span>{g.venue}</span></div>
+          <div className={styles.iceMatchup}>
+            {[g.away,g.home].map((team,index)=><div key={team.code} className={styles.iceTeam}>
+              <img src={team.logo} alt="" loading="lazy"/><span><strong>{favorite===team.code?'★ ':''}{team.code}</strong><small>{team.name}</small><em>{index?'HOME':'AWAY'}{team.record?' · '+team.record:''}</em></span>
+              {readOnly&&team.score!==null&&<b>{team.score}</b>}
+            </div>)}
+            <span className={styles.iceAt}>@</span>
+          </div>
+          {!readOnly&&<div className={styles.iceChoices}>
+            {[g.away,g.home].map(team=><button type="button" key={team.code} aria-label={`Pick ${team.name} (${team.code})`} aria-pressed={selected===team.code}
+              disabled={!open||busy||!!saving||quotaFull||dailyLocked}
+              onClick={()=>void choose(board.date,g.id,team.code)}>{selected===team.code?'✓ Picked '+team.code:'Pick '+team.code}</button>)}
+          </div>}
+          {odds&&<details className={styles.iceOdds}><summary><span>Game lines</span><b>{(odds.awayLine||odds.homeLine)?`${g.away.code} ${odds.awayLine??'—'} · ${g.home.code} ${odds.homeLine??'—'}`:''}{odds.total?` · O/U ${odds.total}`:''}</b></summary>
+            <p>Puck line: {g.away.code} {odds.awayLine??'—'} · {g.home.code} {odds.homeLine??'—'}</p>
+            <p>Goals total: O/U {odds.total??'—'}</p>
+            <p>Moneyline: {g.away.code} {odds.awayMoneyline??'—'} · {g.home.code} {odds.homeMoneyline??'—'}</p>
+            <small>{odds.book} · For reference only</small>
+          </details>}
         </article>
       })}
-      {!readOnly&&<p>{save&&!preview?'Picks save automatically and lock at puck drop.':'Practice picks reset on exit.'}</p>}
+      {!readOnly&&preview&&<p>Practice picks reset on exit.</p>}
     </>}
   </>
 }

@@ -99,3 +99,16 @@ test('paid NHL join stays pending until commissioner activates the player',async
  assert.equal(activated.requests.length,0);
  assert.equal(view(state,'friend').pending,false);
 });
+
+test('an NHL league pick saves through the action and returns its date for format limits',async t=>{
+ const {iceAction}=await import('../lib/hq/ice.mjs');
+ const date=hockeyDate(1);
+ const start=new Date(Date.now()+36*60*60_000).toISOString();
+ const state={sport:'nhl',format:'weekly-five',id:'ice',name:'Ice Club',code:'ABCDEF',ownerId:'owner',members:[{userId:'owner',name:'Owner'}],games:{}};
+ const db={from(){return {select(){return this},eq(){return this},update(){return this},maybeSingle(){return {data:{id:'ice',revision:1,state}}}}}};
+ t.mock.method(globalThis,'fetch',async()=>Response.json({currentDate:date,games:[{id:123,gameState:'FUT',gameScheduleState:'OK',startTimeUTC:start,awayTeam:{abbrev:'PIT'},homeTeam:{abbrev:'OTT'}}]}));
+ const saved=await iceAction(db,{id:'owner'},null,{action:'icePick',leagueId:'ice',date,gameId:123,team:'PIT'});
+ assert.equal(saved.picks[123],'PIT');
+ assert.equal(saved.pickDates[123],date);
+ assert.equal(state.games[123].choices.owner,'PIT');
+});

@@ -6,11 +6,11 @@ import {hq} from '@/lib/hq/client';
 import {buyLeagueCreation,finishLeagueCreation,unfinishedLeagueCreations} from '@/lib/leaguePurchases';
 import {useAccount} from './AccountProvider';
 import HockeyBoard from './HockeyBoard';
+import {ICE_FORMATS,iceFormat} from '@/lib/hq/iceFormat.mjs';
 import s from './SportHome.module.css';
 
 type Summary={id:string;name:string;count:number};
-type League={owner?:boolean;points?:number;limit?:number;closed?:boolean;locked?:boolean;pending?:boolean;requests?:{userId:string;name:string}[];format?:string;entryFee?:string;venmoLink?:string;zelleContact?:string;id:string;name:string;code:string;picks:Record<number,string>;delayed?:boolean;ranks:{name:string;points:number;played:number;me:boolean}[]};
-const formats:Record<string,string>={'every-game':'Every game','daily':'One game a day','weekly-five':'Five games a week','saturday':'Saturday showdown'};
+type League={owner?:boolean;points?:number;limit?:number;closed?:boolean;locked?:boolean;pending?:boolean;requests?:{userId:string;name:string}[];format?:string;entryFee?:string;venmoLink?:string;zelleContact?:string;id:string;name:string;code:string;picks:Record<number,string>;pickDates?:Record<number,string>;delayed?:boolean;ranks:{name:string;points:number;played:number;me:boolean}[]};
 export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:string;go:(tab:string)=>void}){
  const {session}=useAccount();
  const [sample,setSample]=useState<Record<number,string>>({});
@@ -34,8 +34,8 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
  const [joinDetails,setJoinDetails]=useState<{name:string;format:string;entryFee:string;venmoLink:string;zelleContact:string;closed:boolean}>();
  function rules(locked=false){
    return <>
-     <label>Pick format<select disabled={locked} value={format} onChange={e=>setFormat(e.target.value)}>{Object.entries(formats).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-     <p>{format==='daily'?'Pick one NHL game each day.':format==='weekly-five'?'Pick up to five games each Monday–Sunday week.':format==='saturday'?'Pick Saturday NHL games only.':'Pick every NHL game you want before puck drop.'}</p>
+     <label>Pick format<select disabled={locked} value={format} onChange={e=>setFormat(e.target.value)}>{Object.entries(ICE_FORMATS).map(([key,item])=><option key={key} value={key}>{item.label}</option>)}</select></label>
+     <p>{iceFormat(format).rule}</p>
      <label>Points per correct pick<select disabled={locked} value={points} onChange={e=>setPoints(Number(e.target.value))}>
        {[1,2,3].map(n=><option key={n} value={n}>{n}</option>)}
      </select></label>
@@ -79,8 +79,8 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
   return ()=>{clearInterval(interval);seq.current++};
  },[tab,league?.id,busy,sample,preview]);
  async function run(action:string,input:Record<string,unknown>={}){
-  if(preview){go('Picks');return}
-  if(running.current)return;
+  if(preview){go('Picks');return true}
+  if(running.current)return 'Please wait for the current pick to save.';
   running.current=true;setNotice('');
   seq.current++;setBusy(true);setError('');
   try{
@@ -121,7 +121,8 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
      try{await finishLeagueCreation(transactionId);setCheckout('')}
      catch{setNotice('League ready. Apple confirmation is pending.')}
    }
-  }catch(e){setNotice('');setError((e as Error).message)}
+   return true;
+  }catch(e){const message=(e as Error).message;setNotice('');setError(message);return message}
   finally{running.current=false;setBusy(false)}
  }
  return <>
@@ -155,18 +156,19 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
           value={value} onChange={e=>{setValue(e.target.value);if(form==='Join with code')setJoinDetails(undefined)}}/>
       </label>
       {form==='Create league'&&<>
-        <p>Choose how your friends make picks. Every game locks at puck drop.</p>
+        <p>Choose how your friends make picks.</p>
         {rules()}
       </>}
-      {form==='Join with code'&&joinDetails&&<section><h3>{joinDetails.name}</h3><p>{formats[joinDetails.format]}</p><p>{joinDetails.entryFee?`Buy-in: $${joinDetails.entryFee} per player. Pay the commissioner directly; they activate your entry after payment.`:'Free to join'}</p>{joinDetails.venmoLink&&<a href={joinDetails.venmoLink} target="_blank" rel="noreferrer">Pay with Venmo</a>}{joinDetails.zelleContact&&<p>Zelle: {joinDetails.zelleContact}</p>}</section>}
+      {form==='Join with code'&&joinDetails&&<section><h3>{joinDetails.name}</h3><p>{iceFormat(joinDetails.format).rule}</p><p>{joinDetails.entryFee?`Buy-in: $${joinDetails.entryFee} per player. Pay the commissioner directly; they activate your entry after payment.`:'Free to join'}</p>{joinDetails.venmoLink&&<a href={joinDetails.venmoLink} target="_blank" rel="noreferrer">Pay with Venmo</a>}{joinDetails.zelleContact&&<p>Zelle: {joinDetails.zelleContact}</p>}</section>}
     </fieldset>
     {error&&<p role="alert">{error}</p>}
     <button className={s.submit} disabled={busy||!!joinDetails?.closed}>{busy?'Please wait…':form==='Create league'?(checkout?'Finish creating league':'Create league · $0.99'):joinDetails?(joinDetails.entryFee?'Request to join':'Join league'):'View league'}</button>
   </form>}
  </>:<>
-  <small>NHL Pick’em{!preview&&' · Invite '+league.code}</small>
-  <h2>{league.name}</h2>
-  {!preview&&<button className={s.row} onClick={()=>setInviteOpen(true)}>Invite friends · {league.code}</button>}
+  <div className={s.iceLeagueHeader}>
+   <div><small>NHL Pick’em · {iceFormat(league.format).label}</small><h2>{league.name}</h2></div>
+   {!preview&&<button onClick={()=>setInviteOpen(true)}>Invite</button>}
+  </div>
   {inviteOpen&&<div role="dialog" aria-modal="true" aria-label="Invite friends" className={s.setup}>
    <div className={s.setupTop}><h2>Invite friends</h2><button onClick={()=>setInviteOpen(false)}>Close</button></div>
    <p>Share this code with friends. They can enter it under NHL → Leagues → Join with code.</p>
@@ -174,14 +176,16 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
    <div className={s.actions}><button onClick={()=>{void navigator.clipboard.writeText(league.code).then(()=>setNotice('Invite code copied.')).catch(()=>setError('Could not copy the code.'))}}>Copy code</button>
    <button onClick={()=>{const message=`Join ${league.name} in Pickem HQ NHL Pick’em. Open the app, choose NHL, then Join with code: ${league.code}`;if(navigator.share)void navigator.share({title:league.name,text:message}).catch(()=>{});else void navigator.clipboard.writeText(message).then(()=>setNotice('Invite message copied.')).catch(()=>setError('Could not copy the invite.'))}}>Share invite</button></div>
   </div>}
-  <p>{formats[league.format??'every-game']}</p>
-  {!preview&&<p>{league.points??1} {(league.points??1)===1?'point':'points'} per win · {league.closed?'Registration closed':league.limit?league.limit+' players max':'Unlimited players'}</p>}
-  {!!league.entryFee&&<p>Buy-in: ${league.entryFee} per player · Pay the commissioner directly.</p>}
-  {!!league.venmoLink&&<p><a href={league.venmoLink} target="_blank" rel="noreferrer">Pay with Venmo</a></p>}
-  {!!league.zelleContact&&<p>Zelle: {league.zelleContact}</p>}
+  <details className={s.iceLeagueDetails}><summary>League details</summary>
+   <p>{iceFormat(league.format).rule}</p>
+   <p>{league.points??1} {(league.points??1)===1?'point':'points'} per win · {league.closed?'Registration closed':league.limit?league.limit+' players max':'Unlimited players'}</p>
+   {!!league.entryFee&&<p>Buy-in: ${league.entryFee} per player · Pay the commissioner directly.</p>}
+   {!!league.venmoLink&&<p><a href={league.venmoLink} target="_blank" rel="noreferrer">Pay with Venmo</a></p>}
+   {!!league.zelleContact&&<p>Zelle: {league.zelleContact}</p>}
+  </details>
   {league.pending&&<p>Your request is pending. The commissioner will activate your entry after payment.</p>}
   {league.owner&&!!league.requests?.length&&<section className={s.match}><h3>Join requests</h3>{league.requests.map(request=><div key={request.userId}><span>{request.name}</span> <button disabled={busy} onClick={()=>run('iceApprove',{memberId:request.userId})}>Mark paid and activate</button></div>)}</section>}
-  {league.owner&&<button disabled={busy} className={s.row} onClick={()=>{
+  {league.owner&&<button disabled={busy} className={s.iceSettingsButton} onClick={()=>{
    setForm(form==='manage'?'':'manage');setValue(league.name);setPoints(league.points??1);
    setLimit(league.limit??0);setClosed(!!league.closed);setFormat(league.format??'every-game');setEntryFee(league.entryFee??'');setVenmoLink(league.venmoLink??'');setZelleContact(league.zelleContact??'');setError('');setNotice('');
   }}>League settings</button>}
@@ -196,7 +200,7 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
   {tab==='Ranks'?<>
    {league.delayed&&<p>Some results are still updating.</p>}
    <Standings ranks={league.ranks} points={league.points??1}/>
-  </>:league.pending?<p>Picks open when your commissioner activates your entry.</p>:<HockeyBoard preview={preview} format={league.format} saved={league.picks} busy={busy} save={(date,gameId,team)=>preview?setSample(old=>({...old,[gameId]:team})):run('icePick',{date,gameId,team})}/>}
+  </>:league.pending?<p>Picks open when your commissioner activates your entry.</p>:<HockeyBoard preview={preview} format={league.format} saved={league.picks} pickDates={league.pickDates} busy={busy} save={(date,gameId,team)=>preview?(setSample(old=>({...old,[gameId]:team})),true):run('icePick',{date,gameId,team})}/>}
  </>}
  </>
 }
