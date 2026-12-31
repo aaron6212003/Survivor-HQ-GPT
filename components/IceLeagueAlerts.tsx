@@ -6,7 +6,7 @@ import {iceRemindersEnabled,setIceRemindersEnabled,syncIceReminders} from '@/lib
 import s from './SportHome.module.css';
 
 type League={id:string;name:string};
-export default function IceLeagueAlerts(){
+export default function IceLeagueAlerts({leagueId}:{leagueId?:string}){
  const [leagues,setLeagues]=useState<League[]>([]);
  const [enabled,setEnabled]=useState<Record<string,boolean>>({});
  const [busy,setBusy]=useState('');
@@ -25,5 +25,6 @@ export default function IceLeagueAlerts(){
   }catch(error){setMessage(error instanceof Error?error.message:'Could not update reminders.')}finally{setBusy('')}
  }
  if(!isNativeApp)return null;
- return <section className={s.iceAlertSettings}><h2>NHL pick reminders</h2><p>Set reminders for each league. Favorite team alerts are separate.</p>{leagues.map(league=><div key={league.id}><span>{league.name}</span><button disabled={!!busy} aria-pressed={!!enabled[league.id]} onClick={()=>void toggle(league)}>{busy===league.id?'Saving…':enabled[league.id]?'On':'Off'}</button></div>)}{!leagues.length&&<small>Join or create an NHL league to set pick reminders.</small>}{message&&<p role="status">{message}</p>}</section>;
+ const shown=leagueId?leagues.filter(league=>league.id===leagueId):leagues;
+ return <section className={s.iceAlertSettings}><h2>NHL pick reminders</h2><p>24, 12 and 1 hour before the first puck drop. Favorite team alerts are separate.</p>{shown.map(league=><div key={league.id}><span>{league.name}</span><button disabled={!!busy} aria-pressed={!!enabled[league.id]} onClick={()=>void toggle(league)}>{busy===league.id?'Saving…':enabled[league.id]?'On':'Off'}</button></div>)}{!shown.length&&<small>Join or create an NHL league to set pick reminders.</small>}{message&&<p role="status">{message}</p>}</section>;
 }

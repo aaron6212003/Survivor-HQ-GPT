@@ -271,9 +271,24 @@
 .iceRequests>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:9px;border-top:1px solid var(--edge);font-size:13px}
 .home .iceRequests button{min-height:38px;padding:8px 11px;border-radius:8px;background:var(--accent);color:var(--base);font-size:11px;font-weight:800}
 .icePending{padding:12px;border:1px solid var(--edge);border-radius:10px;color:var(--soft);font-size:12px}
-.iceAlertSettings{margin:12px 0 18px;padding:15px;border:1px solid var(--edge);border-radius:14px;background:var(--panel)}
+.iceAlertSettings{margin:12px 0 18px;padding:15px;border:1px solid var(--edge,#334155);border-radius:14px;background:var(--panel,#0f1c2d)}
 .iceAlertSettings h2{margin:0;font-size:18px}
-.iceAlertSettings p{margin:5px 0 12px;color:var(--soft);font-size:12px;line-height:1.4}
-.iceAlertSettings>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--edge);font-size:13px}
-.home .iceAlertSettings button{min-width:48px;min-height:34px;padding:6px 10px;border:1px solid var(--edge);border-radius:8px;color:var(--accent);font-size:12px;font-weight:800}
-.home .iceAlertSettings button[aria-pressed=true]{background:var(--accent);color:var(--base)}
+.iceAlertSettings p{margin:5px 0 12px;color:var(--soft,#94a3b8);font-size:12px;line-height:1.4}
+.iceAlertSettings>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--edge,#334155);font-size:13px}
+.iceAlertSettings button{min-width:48px;min-height:34px;padding:6px 10px;border:1px solid var(--edge,#334155);border-radius:8px;color:var(--accent,#93c5fd);font-size:12px;font-weight:800}
+.iceAlertSettings button[aria-pressed=true]{background:var(--accent,#93c5fd);color:var(--base,#081522)}
+.iceHomeHero{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 0 10px;padding:18px;border:1px solid var(--edge);border-radius:17px;background:var(--panel)}
+.iceHomeHero>div{display:grid;gap:3px;min-width:0}
+.iceHomeHero span{color:var(--accent);font-size:12px;font-weight:800}
+.iceHomeHero strong{font-size:36px;line-height:1}
+.iceHomeHero small{font-size:11px;color:var(--soft);letter-spacing:0;text-transform:none}
+.home .iceHomeHero button{display:flex;align-items:center;gap:5px;flex:none;min-height:44px;padding:10px 13px;border-radius:10px;background:var(--accent);color:var(--base);font-size:12px;font-weight:800}
+.iceHomeHero svg{width:16px;height:16px}
+.iceHomeActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.home .iceHomeActions button{min-height:45px;padding:9px 5px;border:1px solid var(--edge);border-radius:10px;background:var(--panel);font-size:12px;font-weight:700}
+.home .iceHomeActions button[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
+.home .iceJoinAlert{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;padding:10px 13px;margin:10px 0;border:1px solid var(--accent);border-radius:11px;background:var(--panel);font-size:12px;text-align:left}
+.iceJoinAlert span{color:var(--accent)}
+.iceInfoPanel{margin:10px 0;padding:14px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
+.iceInfoPanel p{margin:0 0 8px;color:var(--soft);font-size:12px;line-height:1.45}
+.iceInfoPanel p:last-child{margin-bottom:0}
