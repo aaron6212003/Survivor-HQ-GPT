@@ -200,7 +200,7 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
   {tab==='Ranks'?<>
    {league.delayed&&<p>Some results are still updating.</p>}
    <Standings ranks={league.ranks} points={league.points??1}/>
-  </>:league.pending?<p>Picks open when your commissioner activates your entry.</p>:<HockeyBoard preview={preview} format={league.format} saved={league.picks} pickDates={league.pickDates} busy={busy} save={(date,gameId,team)=>preview?(setSample(old=>({...old,[gameId]:team})),true):run('icePick',{date,gameId,team})}/>}
+  </>:league.pending?<p>Picks open when your commissioner activates your entry.</p>:<HockeyBoard preview={preview} format={league.format} saved={league.picks} pickDates={league.pickDates} busy={busy} save={(date,gameId,team)=>preview?(setSample(old=>{const next={...old};if(team)next[gameId]=team;else delete next[gameId];return next}),true):run(team?'icePick':'iceUnpick',{date,gameId,team})}/>}
  </>}
  </>
 }

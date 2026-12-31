@@ -11,7 +11,7 @@ type Board=Awaited<ReturnType<typeof scoreboard>>;
 type GameLines={awayLine:string|null;homeLine:string|null;total:string|null;awayMoneyline:string|null;homeMoneyline:string|null;book:string;updatedAt:string|null};
 const time=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});
 
-export default function HockeyBoard({saved,pickDates,save,busy,readOnly,preview,format='every-game'}:{saved?:Record<number,string>;pickDates?:Record<number,string>;save?:(date:string,id:number,team:string)=>Promise<boolean|string>|boolean;busy?:boolean;readOnly?:boolean;preview?:boolean;format?:string}={}){
+export default function HockeyBoard({saved,pickDates,save,busy,readOnly,preview,format='every-game'}:{saved?:Record<number,string>;pickDates?:Record<number,string>;save?:(date:string,id:number,team:string|null)=>Promise<boolean|string>|boolean;busy?:boolean;readOnly?:boolean;preview?:boolean;format?:string}={}){
   const [favorite,setFavorite]=useState('');
   useEffect(()=>{setFavorite(localStorage.getItem('hq.ice.team')||'')},[]);
   const [filter,setFilter]=useState('All');
@@ -20,8 +20,9 @@ export default function HockeyBoard({saved,pickDates,save,busy,readOnly,preview,
   const [lines,setLines]=useState<Record<number,GameLines>>({});
   const [failed,setFailed]=useState(false);
   const [practice,setPicks]=useState<Record<number,string>>({});
-  const [saving,setSaving]=useState<{id:number;team:string}|null>(null);
+  const [saving,setSaving]=useState<{id:number;team:string|null}|null>(null);
   const [pickNotice,setPickNotice]=useState('');
+  const [trayOpen,setTrayOpen]=useState(false);
   const picks=saved??practice;
   const [retry,setRetry]=useState(0);
   const [now,setNow]=useState(Date.now);
@@ -72,13 +73,13 @@ export default function HockeyBoard({saved,pickDates,save,busy,readOnly,preview,
   const summary=readOnly?'Live scores and results':format==='weekly-five'?`${usedThisWeek} of 5 picks used this week`:
     format==='daily'?(pickedToday?'Today’s pick is saved':'Choose one game today'):
     format==='saturday'?'Pick Saturday games':'Choose your winners';
-  async function choose(date:string,id:number,team:string){
+  async function choose(date:string,id:number,team:string|null){
     if(saving||busy)return;
-    setPickNotice('Saving pick…');setSaving({id,team});
+    setPickNotice(team?'Saving pick…':'Removing pick…');setSaving({id,team});
     try{
-      if(!save){setPicks(old=>({...old,[id]:team}));setPickNotice('Pick saved');return}
+      if(!save){setPicks(old=>{const next={...old};if(team)next[id]=team;else delete next[id];return next});setPickNotice(team?'Pick saved':'Pick removed');return}
       const result=await save(date,id,team);
-      setPickNotice(result===true?'Pick saved':typeof result==='string'?result:'Could not save this pick. Try again.');
+      setPickNotice(result===true?(team?'Pick saved':'Pick removed'):typeof result==='string'?result:'Could not update this pick. Try again.');
     }catch(e){setPickNotice(e instanceof Error?e.message:'Could not save this pick. Try again.')}
     finally{setSaving(null)}
   }
@@ -108,18 +109,15 @@ export default function HockeyBoard({saved,pickDates,save,busy,readOnly,preview,
         const dailyLocked=format==='daily'&&dayLocked&&String(g.id)!==dayPickId;
         return <article key={g.id} className={styles.iceCard}>
           <div className={styles.iceCardTop}><strong>{label}{g.status==='Scheduled'?' ET':''}</strong><span>{g.venue}</span></div>
-          <div className={styles.iceMatchup}>
-            {[g.away,g.home].map((team,index)=><div key={team.code} className={styles.iceTeam}>
-              <img src={team.logo} alt="" loading="lazy"/><span><strong>{favorite===team.code?'★ ':''}{team.code}</strong><small>{team.name}</small><em>{index?'HOME':'AWAY'}{team.record?' · '+team.record:''}</em></span>
+          <div className={styles.iceTeamTiles}>
+            {[g.away,g.home].map((team,index)=><button type="button" key={team.code} aria-label={`${selected===team.code?'Remove':'Pick'} ${team.name} (${team.code})`} aria-pressed={selected===team.code}
+              disabled={readOnly||!open||busy||!!saving||(quotaFull&&selected!==team.code)||dailyLocked}
+              onClick={()=>void choose(board.date,g.id,selected===team.code?null:team.code)}>
+              <img src={team.logo} alt="" loading="lazy"/><strong>{favorite===team.code?'★ ':''}{team.code} {selected===team.code?'✓':''}</strong>
+              <span>{team.name}</span><small>{index?'Home':'Away'}{team.record?' · '+team.record:''}</small>
               {readOnly&&team.score!==null&&<b>{team.score}</b>}
-            </div>)}
-            <span className={styles.iceAt}>@</span>
+            </button>)}
           </div>
-          {!readOnly&&<div className={styles.iceChoices}>
-            {[g.away,g.home].map(team=><button type="button" key={team.code} aria-label={`Pick ${team.name} (${team.code})`} aria-pressed={selected===team.code}
-              disabled={!open||busy||!!saving||quotaFull||dailyLocked}
-              onClick={()=>void choose(board.date,g.id,team.code)}>{selected===team.code?'✓ Picked '+team.code:'Pick '+team.code}</button>)}
-          </div>}
           {odds&&<details className={styles.iceOdds}><summary><span>Game lines</span><b>{(odds.awayLine||odds.homeLine)?`${g.away.code} ${odds.awayLine??'—'} · ${g.home.code} ${odds.homeLine??'—'}`:''}{odds.total?` · O/U ${odds.total}`:''}</b></summary>
             <p>Puck line: {g.away.code} {odds.awayLine??'—'} · {g.home.code} {odds.homeLine??'—'}</p>
             <p>Goals total: O/U {odds.total??'—'}</p>
@@ -129,6 +127,10 @@ export default function HockeyBoard({saved,pickDates,save,busy,readOnly,preview,
         </article>
       })}
       {!readOnly&&preview&&<p>Practice picks reset on exit.</p>}
+    </>}
+    {!readOnly&&Object.keys(picks).length>0&&<>
+      <button type="button" className={styles.floatingPicks} onClick={event=>{event.stopPropagation();setTrayOpen(true)}} aria-label={`View your ${Object.keys(picks).length} picks`}>{Object.keys(picks).length} {Object.keys(picks).length===1?'pick':'picks'} <span>↑</span></button>
+      {trayOpen&&<div className={styles.picksOverlay} role="presentation" onClick={event=>{if(event.target===event.currentTarget)setTrayOpen(false)}}><section className={styles.picksSheet} role="dialog" aria-modal="true" aria-label="Your NHL picks"><div className={styles.picksSheetTop}><h2>Your picks</h2><button onClick={()=>setTrayOpen(false)}>Close</button></div><p>{iceFormat(format).label} · {Object.keys(picks).length} selected</p><div className={styles.picksSheetList}>{Object.entries(picks).sort((a,b)=>(pickDates?.[Number(a[0])]||'').localeCompare(pickDates?.[Number(b[0])]||'')).map(([id,team])=><div key={id}><strong>{team}</strong><span>{pickDates?.[Number(id)]||'Practice pick'}</span></div>)}</div></section></div>}
     </>}
   </>
 }

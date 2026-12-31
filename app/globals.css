@@ -46,6 +46,17 @@ button:not(:disabled):active { transform:scale(.98); }
 .matchup-card { overflow:hidden; border-color:#324156 !important; box-shadow:var(--button-shadow); }
 .matchup-card__top { margin:-1.25rem -1.25rem 1rem; padding:.7rem 1.25rem; background:linear-gradient(90deg,rgba(255,255,255,.05),transparent); }
 .mobile-pick-bar { position:fixed; z-index:30; left:12px; right:12px; bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border:1px solid rgba(100,116,139,.7); border-radius:16px; background:rgba(8,13,22,.94); box-shadow:0 16px 42px rgba(0,0,0,.45); backdrop-filter:blur(18px); }
+.floating-picks-pill{position:fixed;z-index:35;bottom:calc(100px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:11px 18px;min-height:44px;border-radius:999px;background:#dfff61;color:#071412;box-shadow:0 10px 30px #0009;font-size:13px;font-weight:800;white-space:nowrap}
+.floating-picks-pill span{margin-left:9px}
+.picks-tray-backdrop{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;background:#000a}
+.picks-tray{width:100%;max-height:70vh;overflow:auto;padding:22px 18px calc(30px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#101d2c;box-shadow:0 -10px 35px #0009}
+.picks-tray__top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.picks-tray__top h2{font-size:20px;font-weight:800}
+.picks-tray__top button{color:#dfff61;font-size:13px}
+.picks-tray__status{margin:5px 0 14px;color:#a9bacb;font-size:13px}
+.picks-tray__list{display:grid;gap:8px;max-height:38vh;overflow:auto;margin-bottom:16px}
+.picks-tray__list div{display:flex;justify-content:space-between;gap:12px;padding:11px 12px;border-radius:10px;background:#08121e;font-size:13px}
+.picks-tray>.sports-action{width:100%}
 @media (min-width:768px){.score-ticker{margin:0 -1.5rem}.mobile-pick-bar{display:none;}}
 
 /* Premium league hub */

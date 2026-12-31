@@ -37,7 +37,18 @@ test('NHL feed distinguishes live, postponed, overtime and shootout games',async
   await assert.rejects(scoreboard('2026-12-21'));
 });
 
-import {pick,settle,view} from '../lib/hq/ice.mjs';
+import {pick,unpick,settle,view} from '../lib/hq/ice.mjs';
+test('NHL picks can be cleared before puck drop and no longer use a weekly slot',()=>{
+ const state={format:'weekly-five',members:[{userId:'a',name:'A'}],games:{}};
+ const board={date:'2026-12-21',games:[{id:11,start:1000,status:'Scheduled',away:{code:'PIT'},home:{code:'NYR'}}]};
+ pick(state,'a',board,11,'PIT',1);
+ unpick(state,'a',board,11,2);
+ assert.deepEqual(view(state,'a').picks,{});
+ assert.deepEqual(view(state,'a').pickDates,{});
+ pick(state,'a',board,11,'NYR',3);
+ assert.throws(()=>unpick(state,'a',board,11,1000),/locked/);
+ assert.equal(view(state,'a').picks[11],'NYR');
+});
 test('NHL formats enforce daily, weekly, and Saturday pick rules',()=>{
  const make=(id,date)=>({date,games:[{id,start:1000,status:'Scheduled',away:{code:'PIT'},home:{code:'NYR'}}]});
  const daily={format:'daily',members:[],games:{}};
@@ -111,4 +122,8 @@ test('an NHL league pick saves through the action and returns its date for forma
  assert.equal(saved.picks[123],'PIT');
  assert.equal(saved.pickDates[123],date);
  assert.equal(state.games[123].choices.owner,'PIT');
+ const cleared=await iceAction(db,{id:'owner'},null,{action:'iceUnpick',leagueId:'ice',date,gameId:123});
+ assert.deepEqual(cleared.picks,{});
+ assert.deepEqual(cleared.pickDates,{});
+ assert.equal(state.games[123],undefined);
 });
