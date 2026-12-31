@@ -2,12 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {scoreboard,hockeyDate} from '../lib/hq/nhl.mjs';
 import {linesForGame} from '../lib/hq/nhlOdds.mjs';
-import {iceWeekOffsets} from '../lib/hq/iceFormat.mjs';
+import {iceWeekOffsets,nextIceWeekKey} from '../lib/hq/iceFormat.mjs';
 
 test('NHL pick navigation stays within the current Monday–Sunday week',()=>{
  assert.deepEqual(iceWeekOffsets('2026-12-30'),[-2,-1,0,1,2,3,4]);
  assert.deepEqual(iceWeekOffsets('2027-01-03'),[-6,-5,-4,-3,-2,-1,0]);
  assert.deepEqual(iceWeekOffsets('2027-01-04'),[0,1,2,3,4,5,6]);
+});
+test('a commissioner can change format now or schedule it after current picks',async()=>{
+ const {iceAction,activeFormat}=await import('../lib/hq/ice.mjs');
+ const today=hockeyDate();
+ const state={sport:'nhl',id:'ice',code:'ABCDEF',name:'Ice Club',format:'weekly-five',points:1,ownerId:'owner',members:[{userId:'owner',name:'Owner'}],games:{}};
+ const db={from(){return {select(){return this},eq(){return this},update(){return this},maybeSingle(){return {data:{id:'ice',revision:1,state}}}}}};
+ const edit={action:'iceSettings',leagueId:'ice',name:'Ice Club',points:1,limit:0,closed:false,format:'saturday'};
+ const immediate=await iceAction(db,{id:'owner'},null,edit);
+ assert.equal(immediate.format,'saturday');
+ assert.equal(immediate.nextFormat,null);
+ state.games[10]={date:today,choices:{owner:'PIT'}};
+ const deferred=await iceAction(db,{id:'owner'},null,{...edit,format:'daily'});
+ assert.equal(deferred.format,'saturday');
+ assert.deepEqual(deferred.nextFormat,{format:'daily',effectiveWeek:nextIceWeekKey(today)});
+ assert.equal(activeFormat(state,nextIceWeekKey(today)),'daily');
+ assert.equal(state.games[10].choices.owner,'PIT');
 });
 
 test('NHL odds match the right game and keep one sportsbook together',()=>{

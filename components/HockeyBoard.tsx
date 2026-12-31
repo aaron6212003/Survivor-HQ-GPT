@@ -98,7 +98,7 @@ export default function HockeyBoard({saved,pickDates,pickDetails,save,busy,readO
   const dayPickId=Object.keys(pickDates??{}).find(id=>pickDates?.[Number(id)]===selectedDate);
   const dayPick=board?.games.find(g=>String(g.id)===dayPickId);
   const dayLocked=!!dayPick&&(dayPick.status!=='Scheduled'||now>=dayPick.start);
-  const summary=readOnly?'Live scores and results':format==='weekly-five'?`${usedThisWeek} of 5 picks used this week`:
+  const summary=readOnly?'Live scores and results':format==='weekly-five'?usedThisWeek>=5?'You’re set for this week':`${5-usedThisWeek} ${5-usedThisWeek===1?'pick':'picks'} left this week`:
     format==='daily'?(pickedToday?'Today’s pick is saved':'Choose one game today'):
     format==='saturday'?'Pick Saturday games':'Choose your winners';
   async function choose(date:string,id:number,team:string|null){
@@ -126,7 +126,7 @@ export default function HockeyBoard({saved,pickDates,pickDetails,save,busy,readO
       {board?'Scores may be outdated':'Scores unavailable'} · Retry
     </button>:!board?<AppLoader compact/>:null}
     {board&&<>
-      <small>{new Date(board.date+'T12:00Z').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'UTC'})} · Eastern time</small>
+      <div className={styles.iceGamesHeading}><strong>{board.date<today?'Results':'Upcoming games'}</strong><small>{new Date(board.date+'T12:00Z').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'UTC'})} · ET</small></div>
       {!board.games.length&&<p>No games scheduled.</p>}
       {!!board.games.length&&!visible.length&&<p>No {filter.toLowerCase()} games for this day.</p>}
       {visible.map(g=>{

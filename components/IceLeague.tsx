@@ -6,11 +6,12 @@ import {hq} from '@/lib/hq/client';
 import {buyLeagueCreation,finishLeagueCreation,unfinishedLeagueCreations} from '@/lib/leaguePurchases';
 import {useAccount} from './AccountProvider';
 import HockeyBoard from './HockeyBoard';
-import {ICE_FORMATS,iceFormat} from '@/lib/hq/iceFormat.mjs';
+import {ICE_FORMATS,iceFormat,iceWeekKey} from '@/lib/hq/iceFormat.mjs';
+import {hockeyDate} from '@/lib/hq/nhl.mjs';
 import s from './SportHome.module.css';
 
 type Summary={id:string;name:string;count:number};
-type League={owner?:boolean;points?:number;limit?:number;closed?:boolean;locked?:boolean;pending?:boolean;requests?:{userId:string;name:string}[];format?:string;entryFee?:string;venmoLink?:string;zelleContact?:string;id:string;name:string;code:string;picks:Record<number,string>;pickDates?:Record<number,string>;pickDetails?:Record<number,{away?:{code:string;name:string;logo:string};home?:{code:string;name:string;logo:string};venue?:string;date:string;start?:number|null;winner?:string|null}>;delayed?:boolean;ranks:{name:string;points:number;played:number;me:boolean}[]};
+type League={owner?:boolean;points?:number;limit?:number;closed?:boolean;locked?:boolean;pending?:boolean;requests?:{userId:string;name:string}[];format?:string;nextFormat?:{format:string;effectiveWeek:string}|null;entryFee?:string;venmoLink?:string;zelleContact?:string;id:string;name:string;code:string;picks:Record<number,string>;pickDates?:Record<number,string>;pickDetails?:Record<number,{away?:{code:string;name:string;logo:string};home?:{code:string;name:string;logo:string};venue?:string;date:string;start?:number|null;winner?:string|null}>;delayed?:boolean;ranks:{name:string;points:number;played:number;me:boolean}[]};
 export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:string;go:(tab:string)=>void}){
  const {session}=useAccount();
  const [sample,setSample]=useState<Record<number,string>>({});
@@ -34,8 +35,9 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
  const [joinDetails,setJoinDetails]=useState<{name:string;format:string;entryFee:string;venmoLink:string;zelleContact:string;closed:boolean}>();
  function rules(locked=false){
    return <>
-     <label>Pick format<select disabled={locked} value={format} onChange={e=>setFormat(e.target.value)}>{Object.entries(ICE_FORMATS).map(([key,item])=><option key={key} value={key}>{item.label}</option>)}</select></label>
+     <label>Pick format<select value={format} onChange={e=>setFormat(e.target.value)}>{Object.entries(ICE_FORMATS).map(([key,item])=><option key={key} value={key}>{item.label}</option>)}</select></label>
      <p>{iceFormat(format).rule}</p>
+     {locked&&<p>A format change starts immediately if nobody has picked this week. Otherwise it starts next Monday, so saved picks and scores stay fair.</p>}
      <label>Points per correct pick<select disabled={locked} value={points} onChange={e=>setPoints(Number(e.target.value))}>
        {[1,2,3].map(n=><option key={n} value={n}>{n}</option>)}
      </select></label>
@@ -114,7 +116,7 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
      data=await submit();
    }
    setLeague(data);setForm('');setError('');
-   if(action==='iceSettings')setNotice('League settings saved.');
+   if(action==='iceSettings')setNotice(data.nextFormat?`${iceFormat(data.nextFormat.format).label} starts Monday, ${new Date(data.nextFormat.effectiveWeek+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}. League settings saved.`:'League settings saved.');
    else if(action!=='icePick'&&action!=='icePreview')go(tab==='Ranks'?'Ranks':'Picks');
    if(transactionId){
      setNotice('League ready · Invite code '+data.code);
@@ -183,11 +185,16 @@ export default function IceLeague({tab,go,preview=false}:{preview?:boolean;tab:s
    {!!league.venmoLink&&<p><a href={league.venmoLink} target="_blank" rel="noreferrer">Pay with Venmo</a></p>}
    {!!league.zelleContact&&<p>Zelle: {league.zelleContact}</p>}
   </details>
+  {league.nextFormat&&<p className={s.iceFormatNotice}>Next Monday: {iceFormat(league.nextFormat.format).label}. This week keeps {iceFormat(league.format).label}.</p>}
+  {tab==='Picks'&&!league.pending&&<section className={s.iceWeekCard} aria-label="This week in your league">
+   <div><small>THIS WEEK</small><h3>{iceFormat(league.format).label}</h3><p>{iceFormat(league.format).rule}</p></div>
+   <div className={s.iceWeekStats}><div><strong>{Object.values(league.pickDates??{}).filter(date=>date&&iceWeekKey(date)===iceWeekKey(hockeyDate())).length}{league.format==='weekly-five'?'/5':''}</strong><span>{league.format==='weekly-five'?'picks made':'picks saved'}</span></div><button onClick={()=>go('Ranks')}>#{Math.max(1,league.ranks.findIndex(player=>player.me)+1)} of {league.ranks.length} · Standings <ChevronRight aria-hidden/></button></div>
+  </section>}
   {league.pending&&<p>Your request is pending. The commissioner will activate your entry after payment.</p>}
   {league.owner&&!!league.requests?.length&&<section className={s.match}><h3>Join requests</h3>{league.requests.map(request=><div key={request.userId}><span>{request.name}</span> <button disabled={busy} onClick={()=>run('iceApprove',{memberId:request.userId})}>Mark paid and activate</button></div>)}</section>}
   {league.owner&&<button disabled={busy} className={s.iceSettingsButton} onClick={()=>{
    setForm(form==='manage'?'':'manage');setValue(league.name);setPoints(league.points??1);
-   setLimit(league.limit??0);setClosed(!!league.closed);setFormat(league.format??'every-game');setEntryFee(league.entryFee??'');setVenmoLink(league.venmoLink??'');setZelleContact(league.zelleContact??'');setError('');setNotice('');
+   setLimit(league.limit??0);setClosed(!!league.closed);setFormat(league.nextFormat?.format??league.format??'every-game');setEntryFee(league.entryFee??'');setVenmoLink(league.venmoLink??'');setZelleContact(league.zelleContact??'');setError('');setNotice('');
   }}>League settings</button>}
   {league.owner&&form==='manage'&&<form className={s.match} onSubmit={e=>{
    e.preventDefault();void run('iceSettings',{name:value,points,limit,closed,format,entryFee,venmoLink,zelleContact})

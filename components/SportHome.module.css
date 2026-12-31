@@ -204,3 +204,17 @@
 .iceTrayPickTeam small,.iceTrayPick>small{display:block;color:#adc2d1;font-size:11px;letter-spacing:0;text-transform:none}
 .home .iceTrayPick>button{margin-top:10px;padding:8px 10px;min-height:36px;border:1px solid var(--accent);border-radius:8px;background:transparent;color:var(--accent);font-size:12px;font-weight:700}
 .home .iceTrayPick>button:disabled{border-color:#ffffff28;color:#8fa5b6}
+.iceWeekCard{display:grid;gap:15px;margin:14px 0;padding:17px;border:1px solid var(--edge);border-radius:16px;background:var(--panel)}
+.iceWeekCard small{color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.12em}
+.iceWeekCard h3{margin:4px 0;font-size:19px;line-height:1.2}
+.iceWeekCard p{margin:0;color:var(--soft);font-size:12px;line-height:1.45}
+.iceWeekStats{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--edge)}
+.iceWeekStats>div{display:grid;gap:2px}
+.iceWeekStats strong{font-size:23px;line-height:1}
+.iceWeekStats span{color:var(--soft);font-size:11px}
+.home .iceWeekStats button{display:flex;align-items:center;gap:4px;padding:9px 10px;border:1px solid var(--edge);border-radius:9px;background:var(--well);font-size:12px}
+.iceWeekStats svg{width:15px;height:15px}
+.iceFormatNotice{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--panel);color:var(--accent);font-size:12px;line-height:1.4}
+.iceGamesHeading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:15px 0 8px}
+.iceGamesHeading strong{font-size:15px}
+.iceGamesHeading small{color:var(--soft);font-size:11px;letter-spacing:0;text-transform:none;text-align:right}
